@@ -1,69 +1,75 @@
 /*
- * The public website at /stay. Its own palette and type, scoped under .site so the console never
- * picks them up. Every rule sits in the components layer, so a Tailwind utility on the element
- * (text-, bg-) wins over a class here; unlayered, `.s-serif` used to paint headings ink on dark.
+ * The public website at /stay, on the WIT.id brand: canvas #f1f0f1, white cards, ink #101112 for
+ * dark sections, WIT red for the one action and the period that ends a title, DM Sans throughout.
+ * The palette is scoped under .site so the console never picks it up. Every rule sits in the
+ * components layer, so a Tailwind utility on the element (text-, bg-) wins over a class here.
  * Motion moves transform, opacity, clip-path and backdrop-filter only, and stops under reduced motion.
  *
- * Contrast (WCAG) on cream #f5f0e7: ink 14.7, body 9.5, muted 5.5, terracotta text 5.1. On stone
- * #e9e1d3: body 8.3, muted 4.8. Cream on ink 14.7, on forest #1c2a21 13.4, on brown #3a2a20 12.6;
- * sand on forest 9.0. Text over photos sits on a scrim of at least 60% black where small text
- * runs and 45% under display type, so it keeps 4.5 and 3 on a white photo; the full scrim under glass panels is 72%.
+ * Contrast (WCAG) on light #f1f0f1: ink 17.4, body 11.4, muted 4.9, red text 5.2. On white: muted
+ * 5.7, red 5.8. Light on ink 17.4, on ink-2 #1b1c1e 15.6; silver on ink-2 9.6; white on red 5.8.
+ * Text over photos sits on a scrim of at least 60% black where small text runs and 45% under
+ * display type, so it keeps 4.5 and 3 on a white photo; the full scrim under glass panels is 72%.
  */
 @layer components {
   .site {
-    --s-cream: #f5f0e7;
-    --s-stone: #e9e1d3;
-    --s-sand: #d8cbb5;
-    --s-ink: #16201b;
-    --s-forest: #1c2a21;
-    --s-brown: #3a2a20;
-    --s-body: #36403a;
-    --s-muted: #5b625c;
-    --s-line: rgb(22 32 27 / 0.16);
-    --s-line-light: rgb(245 240 231 / 0.22);
-    --s-terra: #a64b24;
-    --s-serif: 'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
+    --s-light: #f1f0f1;
+    --s-card: #ffffff;
+    --s-raised: #f5f4f6;
+    --s-silver: #c0c0c0;
+    --s-ink: #101112;
+    --s-ink-2: #1b1c1e;
+    --s-ink-3: #26282b;
+    --s-body: #333333;
+    --s-muted: #686868;
+    --s-line: rgb(16 17 18 / 0.14);
+    --s-line-strong: #d9d8dc;
+    --s-line-light: rgb(255 255 255 / 0.22);
+    --s-red: #c9141b;
+    --s-red-mark: #ed1c24;
+    --s-red-dark: #a3171d;
+    --s-red-soft: #fdeced;
+    --s-serif: 'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --s-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    background: var(--s-cream);
+    background: var(--s-light);
     color: var(--s-body);
     font-family: 'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     overflow-x: clip;
   }
   .site ::selection {
-    background: var(--s-terra);
+    background: var(--s-red);
     color: #fff;
   }
   .site :focus-visible {
-    outline: 2px solid var(--s-terra);
+    outline: 2px solid var(--s-red);
     outline-offset: 3px;
   }
   .site .on-dark :focus-visible {
-    outline-color: var(--s-cream);
+    outline-color: var(--s-light);
   }
 
   /* Type */
   .s-serif {
     font-family: var(--s-serif);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: -0.03em;
     color: var(--s-ink);
   }
   .on-dark .s-serif {
-    color: var(--s-cream);
+    color: var(--s-light);
   }
   /* Display type over a photo keeps a soft shadow so a light patch never washes it out. */
-  .on-dark .s-display { text-shadow: 0 2px 28px rgb(10 14 12 / 0.45); }
+  .on-dark .s-display { text-shadow: 0 2px 28px rgb(10 10 11 / 0.45); }
   .s-italic {
     font-family: var(--s-serif);
-    font-style: italic;
     font-weight: 400;
+    letter-spacing: -0.01em;
   }
   .s-display {
     font-family: var(--s-serif);
-    font-weight: 300;
-    line-height: 0.86;
-    letter-spacing: -0.025em;
+    font-weight: 700;
+    line-height: 0.88;
+    letter-spacing: -0.045em;
     text-transform: uppercase;
   }
   .s-label {
@@ -88,36 +94,37 @@
   /* Scrims under text set on photos. */
   .s-scrim-hero {
     background:
-      radial-gradient(60% 45% at 50% 48%, rgb(10 14 12 / 0.38), transparent 75%),
-      linear-gradient(180deg, rgb(10 14 12 / 0.55) 0%, rgb(10 14 12 / 0.12) 24%, rgb(10 14 12 / 0.12) 62%, rgb(10 14 12 / 0.78) 100%);
+      radial-gradient(60% 45% at 50% 48%, rgb(10 10 11 / 0.38), transparent 75%),
+      linear-gradient(180deg, rgb(10 10 11 / 0.55) 0%, rgb(10 10 11 / 0.12) 24%, rgb(10 10 11 / 0.12) 62%, rgb(10 10 11 / 0.78) 100%);
   }
   .s-scrim-card {
-    background: linear-gradient(180deg, rgb(10 14 12 / 0.1) 0%, rgb(10 14 12 / 0.25) 30%, rgb(10 14 12 / 0.65) 55%, rgb(10 14 12 / 0.9) 100%);
+    background: linear-gradient(180deg, rgb(10 10 11 / 0.1) 0%, rgb(10 10 11 / 0.25) 30%, rgb(10 10 11 / 0.65) 55%, rgb(10 10 11 / 0.9) 100%);
   }
   .s-scrim-full {
-    background: rgb(10 14 12 / 0.72);
+    background: rgb(10 10 11 / 0.72);
   }
 
-  /* Frosted glass: cream at low alpha over a blurred, darkened photo. */
+  /* Frosted glass: white at low alpha over a blurred, darkened photo. */
   .s-glass {
-    background: rgb(245 240 231 / 0.1);
-    border: 1px solid rgb(245 240 231 / 0.28);
-    color: var(--s-cream);
+    border-radius: 1.5rem;
+    background: rgb(255 255 255 / 0.1);
+    border: 1px solid rgb(255 255 255 / 0.28);
+    color: var(--s-light);
     color-scheme: dark;
     -webkit-backdrop-filter: blur(18px) saturate(1.2);
     backdrop-filter: blur(18px) saturate(1.2);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .s-glass { background: rgb(22 32 27 / 0.88); }
+    .s-glass { background: rgb(16 17 18 / 0.88); }
   }
   .s-frost {
-    background: rgb(245 240 231 / 0.82);
+    background: rgb(255 255 255 / 0.82);
     border-bottom: 1px solid var(--s-line);
     -webkit-backdrop-filter: blur(16px) saturate(1.3);
     backdrop-filter: blur(16px) saturate(1.3);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .s-frost { background: var(--s-cream); }
+    .s-frost { background: var(--s-light); }
   }
 
   /* Hero: three photos crossfade slowly over the first, under a slow zoom. */
@@ -199,12 +206,13 @@
   }
 
   /* Villa cards: the photo scales slowly, the scrim deepens and the glass panel lifts in. */
+  .s-card { border-radius: 1.5rem; overflow: hidden; isolation: isolate; }
   .s-card img { transition: transform 1.6s var(--s-ease); }
   .s-card:hover img,
   .s-card:focus-within img { transform: scale(1.06); }
   .s-card-dim {
     opacity: 0;
-    background: rgb(10 14 12 / 0.35);
+    background: rgb(10 10 11 / 0.35);
     transition: opacity 0.6s ease;
   }
   .s-card:hover .s-card-dim,
@@ -254,7 +262,7 @@
   }
   .s-day-panel[data-open='true'] img { transform: scale(1.04); }
   .s-day-shade {
-    background: rgb(10 14 12 / 0.62);
+    background: rgb(10 10 11 / 0.62);
     transition: opacity 0.6s ease;
   }
   .s-day-panel[data-open='true'] .s-day-shade { opacity: 0; }
@@ -275,7 +283,7 @@
 
   /* The menu: the backdrop fades in, the panel slides from the right, links rise in turn. */
   .s-menu-back {
-    background: rgb(10 14 12 / 0.55);
+    background: rgb(10 10 11 / 0.55);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     animation: s-fade 0.4s ease both;
@@ -302,29 +310,50 @@
   .s-lift img { transition: transform 1s var(--s-ease); }
   .s-lift:hover img { transform: scale(1.04); }
 
-  /* Form fields on cream, and on glass over a photo. */
+  /*
+   * Form fields: a white box with a strong hairline, 48px tall, 16px text so iOS never zooms in.
+   * Focus turns the border red with a soft red ring; an invalid field keeps the red border.
+   * On glass over a photo the box turns translucent white with white text.
+   */
+  .s-flabel {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--s-ink);
+  }
+  .s-glass .s-flabel { color: #fff; }
+  .s-flabel .s-req { color: var(--s-red); margin-left: 0.125rem; }
   .s-field {
     --s-arrow: var(--s-ink);
     width: 100%;
-    min-height: 2.75rem;
-    border: 0;
-    border-bottom: 1px solid var(--s-line);
-    background: transparent;
-    padding: 0.5rem 0;
+    min-height: 3rem;
+    border: 1px solid var(--s-line-strong);
+    border-radius: 0.875rem;
+    background: var(--s-card);
+    padding: 0.625rem 1rem;
     color: var(--s-ink);
     font-size: 1rem;
-    border-radius: 0;
+    line-height: 1.5;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   }
+  .s-field::placeholder { color: #8b8b8b; }
+  .s-field:hover { border-color: #b8b7bc; }
+  .s-field:focus-visible { outline: none; border-color: var(--s-red-mark); box-shadow: 0 0 0 4px rgb(237 28 36 / 0.14); }
+  .s-field[aria-invalid='true'] { border-color: var(--s-red); background: var(--s-red-soft); }
   .s-glass .s-field {
-    --s-arrow: var(--s-cream);
-    color: var(--s-cream);
-    border-bottom-color: rgb(245 240 231 / 0.45);
+    --s-arrow: #fff;
+    color: #fff;
+    background: rgb(255 255 255 / 0.1);
+    border-color: rgb(255 255 255 / 0.4);
   }
-  .s-glass .s-field option { color: var(--s-ink); background: var(--s-cream); }
-  .s-field:focus-visible { outline: none; border-bottom-color: var(--s-terra); box-shadow: 0 1px 0 var(--s-terra); }
-  .s-glass .s-field:focus-visible { border-bottom-color: var(--s-cream); box-shadow: 0 1px 0 var(--s-cream); }
-  .s-field[aria-invalid='true'] { border-bottom-color: var(--s-terra); }
-  select.s-field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--s-arrow) 50%), linear-gradient(135deg, var(--s-arrow) 50%, transparent 50%); background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 1.5rem; }
+  .s-glass .s-field:hover { border-color: rgb(255 255 255 / 0.7); }
+  .s-glass .s-field:focus-visible { border-color: #fff; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.2); }
+  .s-glass .s-field option { color: var(--s-ink); background: #fff; }
+  .s-field::-webkit-calendar-picker-indicator { opacity: 0.6; cursor: pointer; }
+  .s-glass .s-field::-webkit-calendar-picker-indicator { filter: invert(1); }
+  select.s-field { appearance: none; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--s-arrow) 50%), linear-gradient(135deg, var(--s-arrow) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 15px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 2.5rem; }
+  textarea.s-field { min-height: 6rem; }
 
   @media (prefers-reduced-motion: reduce) {
     .s-kenburns,

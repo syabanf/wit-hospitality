@@ -46,6 +46,7 @@ import { useServices } from '../../hooks/useServices'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { CheckboxGrid } from '../../ui/CheckboxGrid'
+import { WizardSteps } from '../../ui/WizardSteps'
 import { splitCustom } from '../../ui/splitCustom'
 import { Input, Select } from '../../ui/Field'
 import { fieldErrors } from '../../ui/fieldErrors'
@@ -241,28 +242,13 @@ export default function PropertyWizardPage() {
   return (
     <>
       <PageBar fallback="/property" label="Property" />
-      <ol className="mb-4 flex flex-wrap gap-2" aria-label="Steps">
-        {steps.map((label, i) => (
-          <li key={label}>
-            <button
-              type="button"
-              disabled={i > step}
-              aria-current={i === step ? 'step' : undefined}
-              onClick={() => setStep(i)}
-              className={cn(
-                'flex h-9 items-center gap-2 rounded-full px-3 text-sm transition-colors disabled:cursor-not-allowed',
-                i === step ? 'bg-invert font-medium text-on-invert' : i < step ? 'cursor-pointer bg-success-soft text-success' : 'bg-raised text-muted',
-              )}
-            >
-              <span className="grid size-5 place-items-center rounded-full bg-current/15 text-[11px] font-semibold">{i < step ? <Check aria-hidden className="size-3" strokeWidth={3} /> : i + 1}</span>
-              {label}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <WizardSteps steps={steps} current={step} onSelect={setStep} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card as="div" aria-label={current} className="min-w-0">
+          <p className="mb-1 hidden text-xs font-medium text-muted lg:block">
+            Step {step + 1} of {steps.length}
+          </p>
           {current === 'Operation' && (
             <div className="space-y-5">
               <p className="text-lg font-semibold tracking-tight">How does this property operate?</p>

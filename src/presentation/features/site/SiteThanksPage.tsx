@@ -11,7 +11,7 @@ export default function SiteThanksPage() {
 
   return (
     <section aria-labelledby="thanks-title" className="mx-auto flex min-h-[80svh] max-w-4xl flex-col justify-center px-6 py-24 md:px-12">
-      <Reveal as="p" className="s-label text-(--s-terra)">
+      <Reveal as="p" className="s-label text-(--s-red)">
         {sent ? `Reference ${sent.number}` : 'Request received'}
       </Reveal>
       <Reveal delay={100}>

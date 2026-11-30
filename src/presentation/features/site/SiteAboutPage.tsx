@@ -22,15 +22,15 @@ export default function SiteAboutPage() {
 
   return (
     <>
-      <section ref={heroRef} aria-labelledby="about-page-title" className="on-dark relative isolate flex min-h-[72svh] items-end overflow-hidden bg-(--s-ink) text-(--s-cream)">
+      <section ref={heroRef} aria-labelledby="about-page-title" className="on-dark relative isolate flex min-h-[72svh] items-end overflow-hidden bg-(--s-ink) text-(--s-light)">
         <CoverImg photo={ABOUT_HERO} load="first" className="s-kenburns -z-20" />
         <div aria-hidden className="s-scrim-hero absolute inset-0 -z-10" />
         <div className="mx-auto w-full max-w-7xl px-6 pt-32 pb-16 md:px-12 md:pb-20">
-          <p className="s-label s-eyebrow s-rise text-(--s-cream)">About us</p>
-          <h1 id="about-page-title" className="s-display s-rise mt-5 text-[clamp(3.25rem,11vw,9rem)] text-(--s-cream)" style={{ animationDelay: '0.15s' }}>
+          <p className="s-label s-eyebrow s-rise text-(--s-light)">About us</p>
+          <h1 id="about-page-title" className="s-display s-rise mt-5 text-[clamp(3.25rem,11vw,9rem)] text-(--s-light)" style={{ animationDelay: '0.15s' }}>
             {WORDMARK}
           </h1>
-          <p className="s-italic s-rise mt-4 max-w-2xl text-2xl leading-snug text-(--s-cream)" style={{ animationDelay: '0.3s' }}>
+          <p className="s-italic s-rise mt-4 max-w-2xl text-2xl leading-snug text-(--s-light)" style={{ animationDelay: '0.3s' }}>
             A villa and hotel operator running {numberWord(figures.villas).toLowerCase()} properties in {listWords(places)}.
           </p>
         </div>
@@ -57,7 +57,7 @@ export default function SiteAboutPage() {
         </div>
       </section>
 
-      <section aria-labelledby="do-title" className="on-dark relative isolate overflow-hidden bg-(--s-forest) py-24 text-(--s-cream) md:py-32">
+      <section aria-labelledby="do-title" className="on-dark relative isolate overflow-hidden bg-(--s-ink-2) py-24 text-(--s-light) md:py-32">
         <Contours />
         <div className="mx-auto max-w-7xl px-6 md:px-12">
           <SectionHead id="do-title" eyebrow="What we do" title="Two kinds of client, one team" surface="dark" />
@@ -67,14 +67,14 @@ export default function SiteAboutPage() {
               { title: 'For property owners', items: OWNER_SERVICES },
             ].map((col) => (
               <div key={col.title}>
-                <h3 className="s-serif text-3xl text-(--s-cream)">{col.title}</h3>
+                <h3 className="s-serif text-3xl text-(--s-light)">{col.title}</h3>
                 <ul className="mt-5 border-t border-(--s-line-light)">
                   {col.items.map((s) => (
                     <li key={s.title} className="border-b border-(--s-line-light) py-4">
-                      <span className="s-serif block text-2xl text-(--s-cream)">{s.title}</span>
-                      <span className="mt-1 block text-sm leading-relaxed text-(--s-cream)/85">{s.text}</span>
+                      <span className="s-serif block text-2xl text-(--s-light)">{s.title}</span>
+                      <span className="mt-1 block text-sm leading-relaxed text-(--s-light)/85">{s.text}</span>
                       {s.to && s.link && (
-                        <Link to={s.to} className="mt-2 inline-block text-sm font-semibold text-(--s-cream) underline underline-offset-4 hover:text-(--s-sand)">
+                        <Link to={s.to} className="mt-2 inline-block text-sm font-semibold text-(--s-light) underline underline-offset-4 hover:text-(--s-silver)">
                           {s.link}
                         </Link>
                       )}
@@ -87,9 +87,9 @@ export default function SiteAboutPage() {
           <ol className="mt-20 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {HOW_WE_WORK.map((s, i) => (
               <li key={s.step} className="border-t border-(--s-line-light) pt-5">
-                <span className="s-label text-(--s-sand)">Step {i + 1}</span>
-                <span className="s-serif mt-2 block text-3xl text-(--s-cream)">{s.step}</span>
-                <span className="mt-2 block text-sm leading-relaxed text-(--s-cream)/85">{s.text}</span>
+                <span className="s-label text-(--s-silver)">Step {i + 1}</span>
+                <span className="s-serif mt-2 block text-3xl text-(--s-light)">{s.step}</span>
+                <span className="mt-2 block text-sm leading-relaxed text-(--s-light)/85">{s.text}</span>
               </li>
             ))}
           </ol>
@@ -104,7 +104,7 @@ export default function SiteAboutPage() {
           <div className="grid gap-10 sm:grid-cols-2 md:col-span-7">
             {team.map((d, i) => (
               <Reveal key={d.department} delay={i * 60}>
-                <h3 className="s-label text-(--s-terra)">{d.department}</h3>
+                <h3 className="s-label text-(--s-red)">{d.department}</h3>
                 <ul className="mt-3 border-t border-(--s-line)">
                   {d.roles.map((r) => (
                     <li key={r.position} className="flex items-baseline justify-between gap-4 border-b border-(--s-line) py-3">
@@ -119,14 +119,14 @@ export default function SiteAboutPage() {
         </div>
       </section>
 
-      <section aria-labelledby="places-title" className="bg-(--s-stone) py-24 md:py-32">
+      <section aria-labelledby="places-title" className="bg-(--s-card) py-24 md:py-32">
         <div className="mx-auto max-w-7xl px-6 md:px-12">
           <SectionHead id="places-title" eyebrow="Where we are" title={`${numberWord(figures.locations)} places, from the rice fields to the cliffs`} />
           <ol className="mt-14 grid gap-px bg-(--s-line) sm:grid-cols-2 lg:grid-cols-4">
             {locations.map((l, i) => (
-              <Reveal as="li" key={l.location.id} delay={i * 80} className="bg-(--s-stone) py-6 sm:px-6 lg:first:pl-0">
+              <Reveal as="li" key={l.location.id} delay={i * 80} className="bg-(--s-card) py-6 sm:px-6 lg:first:pl-0">
                 <p className="flex items-center gap-2 s-label text-(--s-muted)">
-                  <MapPin aria-hidden className="size-3.5 text-(--s-terra)" />
+                  <MapPin aria-hidden className="size-3.5 text-(--s-red)" />
                   {l.location.area}
                 </p>
                 <h3 className="s-serif mt-2 text-4xl text-(--s-ink)">{l.location.name}</h3>
@@ -134,7 +134,7 @@ export default function SiteAboutPage() {
                   {l.villas.map((v) => (
                     <li key={v.id}>
                       {v.open ? (
-                        <Link to={`/stay/villas/${v.id}`} className="text-(--s-ink) underline underline-offset-4 hover:text-(--s-terra)">
+                        <Link to={`/stay/villas/${v.id}`} className="text-(--s-ink) underline underline-offset-4 hover:text-(--s-red)">
                           {v.name}
                         </Link>
                       ) : (

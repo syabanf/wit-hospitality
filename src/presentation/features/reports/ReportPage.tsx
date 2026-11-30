@@ -264,7 +264,7 @@ export default function ReportPage() {
           )}
         </Card>
         <p className="text-xs text-muted">
-          Printed from Bali Villa Console on {shortDay(today)}. Figures cover {shortDay(from)} to {shortDay(to)}.
+          Printed from WIT Hospitality on {shortDay(today)}. Figures cover {shortDay(from)} to {shortDay(to)}.
         </p>
       </div>
     </>

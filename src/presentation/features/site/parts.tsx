@@ -24,10 +24,10 @@ export const WORDMARK = 'WIT Hospitality'
 type ImgLoad = 'lazy' | 'early' | 'first'
 const imgLoad = (load: ImgLoad) => ({ loading: load === 'lazy' ? ('lazy' as const) : ('eager' as const), fetchPriority: load === 'first' ? ('high' as const) : load === 'early' ? ('low' as const) : undefined })
 
-/** A photo with a stone placeholder and a fixed box so nothing shifts. */
+/** A photo with a grey placeholder and a fixed box so nothing shifts. */
 export function SiteImg({ photo, sizes, ratio, load = 'lazy', className }: { photo: Photo; sizes: string; ratio?: string; load?: ImgLoad; className?: string }) {
   return (
-    <div className={cn('relative overflow-hidden bg-(--s-stone)', className)} style={ratio ? { aspectRatio: ratio } : undefined}>
+    <div className={cn('relative overflow-hidden bg-(--s-card)', className)} style={ratio ? { aspectRatio: ratio } : undefined}>
       <img src={photoUrl(photo, 1200)} srcSet={photoSrcSet(photo)} sizes={sizes} alt={photo.alt} width={1200} height={800} {...imgLoad(load)} decoding="async" className="absolute inset-0 size-full object-cover" />
     </div>
   )
@@ -109,7 +109,7 @@ const CONTOURS = (() => {
 /** The faint contour-line pattern laid over the dark green sections. */
 export function Contours({ className }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid slice" className={cn('pointer-events-none absolute inset-0 -z-10 size-full text-(--s-cream) opacity-[0.09]', className)}>
+    <svg aria-hidden viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid slice" className={cn('pointer-events-none absolute inset-0 -z-10 size-full text-(--s-light) opacity-[0.09]', className)}>
       {CONTOURS.map((d, i) => (
         <path key={i} d={d} fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       ))}
@@ -124,21 +124,22 @@ export function SectionHead({ id, eyebrow, title, lead, surface = 'light', class
   const dark = surface === 'dark'
   return (
     <div className={cn('max-w-3xl', className)}>
-      <Reveal as="p" className={cn('s-label s-eyebrow', dark ? 'text-(--s-sand)' : 'text-(--s-terra)')}>
+      <Reveal as="p" className={cn('s-label s-eyebrow', dark ? 'text-(--s-silver)' : 'text-(--s-red)')}>
         {eyebrow}
       </Reveal>
       <Reveal delay={80}>
-        <h2 id={id} className={cn('s-serif mt-4 text-[2.5rem] leading-[1.02] sm:text-6xl', dark ? 'text-(--s-cream)' : 'text-(--s-ink)')}>
+        <h2 id={id} className={cn('s-serif mt-4 text-[2.5rem] leading-[1.02] sm:text-6xl', dark ? 'text-(--s-light)' : 'text-(--s-ink)')}>
           {title}
+          {typeof title === 'string' && !/[.?!]$/.test(title) && <span className="text-(--s-red-mark)">.</span>}
         </h2>
       </Reveal>
       {lead && (
-        <Reveal as="p" delay={140} className={cn('s-italic mt-4 text-2xl leading-snug', dark ? 'text-(--s-sand)' : 'text-(--s-body)')}>
+        <Reveal as="p" delay={140} className={cn('s-italic mt-4 text-2xl leading-snug', dark ? 'text-(--s-silver)' : 'text-(--s-body)')}>
           {lead}
         </Reveal>
       )}
       {children && (
-        <Reveal delay={200} className={cn('mt-5 max-w-xl text-base leading-relaxed', dark ? 'text-(--s-cream)/85' : 'text-(--s-body)')}>
+        <Reveal delay={200} className={cn('mt-5 max-w-xl text-base leading-relaxed', dark ? 'text-(--s-light)/85' : 'text-(--s-body)')}>
           {children}
         </Reveal>
       )}
@@ -157,7 +158,7 @@ export function ArrowLink({ to, tone = 'dark', children, className }: { to: stri
 
 /**
  * Location, dates and party: the availability search that opens the results page. `solid` is a
- * cream card; `strip` is the slim glass bar pinned to the bottom of a photo hero.
+ * white card; `strip` is the slim glass bar pinned to the bottom of a photo hero.
  */
 export function SearchCard({ locations, today, initial, variant = 'solid', className }: { locations: readonly Location[]; today: string; initial?: Partial<SearchValues>; variant?: 'solid' | 'strip'; className?: string }) {
   const id = useId()
@@ -165,7 +166,7 @@ export function SearchCard({ locations, today, initial, variant = 'solid', class
   const [v, setV] = useState<SearchValues>({ location: initial?.location ?? '', checkIn: initial?.checkIn || addDays(today, 14), checkOut: initial?.checkOut || addDays(today, 17), guests: initial?.guests ?? 2 })
   const set = (patch: Partial<SearchValues>) => setV((x) => ({ ...x, ...patch }))
   const strip = variant === 'strip'
-  const label = cn('s-label', strip ? 'text-(--s-cream)/85' : 'text-(--s-muted)')
+  const label = 's-flabel'
 
   return (
     <form
@@ -173,7 +174,7 @@ export function SearchCard({ locations, today, initial, variant = 'solid', class
       aria-label="Find a villa"
       className={cn(
         'grid gap-x-6 gap-y-4',
-        strip ? 's-glass grid-cols-[auto_1.3fr_1fr_1fr_0.8fr_auto] items-end px-6 py-4' : 'bg-(--s-cream) p-5 text-(--s-ink) shadow-[0_30px_60px_-30px_rgb(22_32_27/0.45)] sm:grid-cols-2 sm:p-6 lg:grid-cols-[1.3fr_1fr_1fr_0.8fr_auto] lg:items-end',
+        strip ? 's-glass grid-cols-[1.3fr_1fr_1fr_0.9fr_auto] items-end gap-x-4 rounded-[28px] px-5 py-5 xl:grid-cols-[auto_1.3fr_1fr_1fr_0.9fr_auto] xl:gap-x-6 xl:px-6' : 'rounded-[28px] bg-(--s-card) p-5 text-(--s-ink) shadow-[0_30px_60px_-30px_rgb(16_17_18/0.45)] sm:grid-cols-2 sm:p-6 lg:grid-cols-[1.3fr_1fr_1fr_0.8fr_auto] lg:items-end',
         className,
       )}
       onSubmit={(e) => {
@@ -181,7 +182,7 @@ export function SearchCard({ locations, today, initial, variant = 'solid', class
         navigate(`/stay/search?${searchQuery(v)}`)
       }}
     >
-      {strip && <p className="s-label self-center pr-2 text-(--s-cream)">Book with us</p>}
+      {strip && <p className="s-label hidden self-end pr-2 pb-4 text-white xl:block">Book with us</p>}
       <label className="block" htmlFor={`${id}-loc`}>
         <span className={label}>Location</span>
         <select id={`${id}-loc`} className="s-field" value={v.location} onChange={(e) => set({ location: e.target.value })}>
@@ -222,7 +223,7 @@ export function SearchCard({ locations, today, initial, variant = 'solid', class
           ))}
         </select>
       </label>
-      <button type="submit" className={cn(button({ tone: strip ? 'cream' : 'ink' }), !strip && 'sm:col-span-2 lg:col-span-1')}>
+      <button type="submit" className={cn(button({ tone: 'red' }), !strip && 'sm:col-span-2 lg:col-span-1')}>
         Search
         <ArrowRight aria-hidden className="size-4" />
       </button>
@@ -236,7 +237,7 @@ export function OfferCard({ offer, checkIn, checkOut, guests, showVilla = true, 
   const nights = q?.nights.length ?? 0
   const ask = new URLSearchParams({ villa: offer.villa.id, group: offer.groupId, checkIn, checkOut, guests: String(guests) }).toString()
   const sells = offer.free > 0 && offer.fits && offer.rules.length === 0 && q !== null
-  const requestClass = button({ tone: sells ? 'ink' : 'ghost-dark', size: 'sm' })
+  const requestClass = button({ tone: sells ? 'red' : 'ghost-dark', size: 'sm' })
   return (
     <article className="s-lift grid gap-5 border-t border-(--s-line) pt-6 sm:grid-cols-[minmax(0,14rem)_1fr] lg:grid-cols-[minmax(0,18rem)_1fr_auto] lg:items-end">
       {showVilla && <SiteImg photo={villaPhotos(offer.villa.id).hero} sizes="(min-width: 1024px) 18rem, (min-width: 640px) 14rem, 100vw" ratio="4 / 3" />}
@@ -247,11 +248,11 @@ export function OfferCard({ offer, checkIn, checkOut, guests, showVilla = true, 
           {showVilla && `${offer.name} · `}Sleeps {offer.sleeps} · {offer.free > 0 ? `${plural(offer.free, 'room')} free` : 'Full for these dates'}
         </p>
         {offer.rules.map((r) => (
-          <p key={r} className="mt-2 text-sm text-(--s-terra)">
+          <p key={r} className="mt-2 text-sm text-(--s-red)">
             {r}
           </p>
         ))}
-        {!offer.fits && <p className="mt-2 text-sm text-(--s-terra)">One room sleeps {offer.sleeps}. For a larger party, send a request and we will combine rooms.</p>}
+        {!offer.fits && <p className="mt-2 text-sm text-(--s-red)">One room sleeps {offer.sleeps}. For a larger party, send a request and we will combine rooms.</p>}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4 sm:col-span-2 lg:col-span-1 lg:flex-col lg:items-end">
         {q && (
@@ -294,29 +295,29 @@ export function OfferCard({ offer, checkIn, checkOut, guests, showVilla = true, 
 export function ContactBand({ contact }: { contact: SiteContact | null | undefined }) {
   const lines = contactLines(contact ?? undefined)
   return (
-    <section id="talk" aria-labelledby="talk-title" className="on-dark relative isolate overflow-hidden bg-(--s-ink) text-(--s-cream)">
+    <section id="talk" aria-labelledby="talk-title" className="on-dark relative isolate overflow-hidden bg-(--s-ink) text-(--s-light)">
       <CoverImg photo={CLOSING_PHOTO} className="-z-20" />
       <div aria-hidden className="s-scrim-full absolute inset-0 -z-10" />
       <div className="mx-auto max-w-7xl px-6 py-24 md:px-12 md:py-32">
-        <Reveal as="p" className="s-label s-eyebrow text-(--s-sand)">
+        <Reveal as="p" className="s-label s-eyebrow text-(--s-silver)">
           Contact
         </Reveal>
         <Reveal delay={80}>
-          <h2 id="talk-title" className="s-display mt-5 max-w-4xl text-[clamp(2.75rem,8vw,6.5rem)] text-(--s-cream)">
+          <h2 id="talk-title" className="s-display mt-5 max-w-4xl text-[clamp(2.75rem,8vw,6.5rem)] text-(--s-light)">
             Write to us, a person answers
           </h2>
         </Reveal>
         <div className="mt-14 grid gap-10 md:grid-cols-2">
           <Reveal className="s-glass p-6 md:p-8">
-            <h3 className="s-serif text-3xl text-(--s-cream)">Planning a stay</h3>
-            <p className="s-italic mt-2 text-xl text-(--s-cream)/90">The reservations team replies the same day, in English or Bahasa Indonesia.</p>
+            <h3 className="s-serif text-3xl text-(--s-light)">Planning a stay</h3>
+            <p className="s-italic mt-2 text-xl text-(--s-light)/90">The reservations team replies the same day, in English or Bahasa Indonesia.</p>
             <ul className="mt-6 space-y-2 text-sm">
               {[
                 { name: 'WhatsApp', line: lines.whatsapp, Icon: MessageCircle },
                 { name: 'Email', line: lines.email, Icon: Mail },
               ].map(({ name, line, Icon }) => (
                 <li key={name} className="flex items-center gap-3">
-                  <Icon aria-hidden className="size-4 shrink-0 text-(--s-sand)" />
+                  <Icon aria-hidden className="size-4 shrink-0 text-(--s-silver)" />
                   <span className="sr-only">{name}:</span>
                   {line.href ? (
                     <a href={line.href} className="underline-offset-4 hover:underline">
@@ -324,21 +325,21 @@ export function ContactBand({ contact }: { contact: SiteContact | null | undefin
                     </a>
                   ) : (
                     <span>
-                      {line.label} <span className="text-(--s-sand)">(placeholder, not yet set in the console)</span>
+                      {line.label} <span className="text-(--s-silver)">(placeholder, not yet set in the console)</span>
                     </span>
                   )}
                 </li>
               ))}
             </ul>
-            <Link to="/stay/enquire" className={cn(button({ tone: 'cream' }), 'mt-8')}>
+            <Link to="/stay/enquire" className={cn(button({ tone: 'light' }), 'mt-8')}>
               Request to book
               <ArrowRight aria-hidden className="size-4" />
             </Link>
           </Reveal>
           <Reveal delay={120} className="s-glass p-6 md:p-8">
-            <h3 className="s-serif text-3xl text-(--s-cream)">Own a villa or hotel</h3>
-            <p className="s-italic mt-2 text-xl text-(--s-cream)/90">Tell us where it is and how many rooms it has. We visit before we propose anything.</p>
-            <p className="mt-6 text-sm leading-relaxed text-(--s-cream)/85">We take on management, revenue, housekeeping, maintenance and the monthly statement, and you follow it all in the owner portal.</p>
+            <h3 className="s-serif text-3xl text-(--s-light)">Own a villa or hotel</h3>
+            <p className="s-italic mt-2 text-xl text-(--s-light)/90">Tell us where it is and how many rooms it has. We visit before we propose anything.</p>
+            <p className="mt-6 text-sm leading-relaxed text-(--s-light)/85">We take on management, revenue, housekeeping, maintenance and the monthly statement, and you follow it all in the owner portal.</p>
             <Link to="/stay/enquire?topic=owner" className={cn(button({ tone: 'ghost-light' }), 'mt-8')}>
               Talk to us about your property
               <ArrowRight aria-hidden className="size-4" />
@@ -350,7 +351,7 @@ export function ContactBand({ contact }: { contact: SiteContact | null | undefin
   )
 }
 
-/** The cream page while data loads, the height of a screen so the footer does not jump up. */
+/** The light page while data loads, the height of a screen so the footer does not jump up. */
 export function SiteLoading({ label = 'Loading' }: { label?: string }) {
   return (
     <div role="status" className="grid min-h-[80svh] place-items-center px-6">

@@ -235,11 +235,11 @@ export function SidebarContent({ collapsed, counts, profile, onNavigate, onClose
   return (
     <div className="flex h-full flex-col">
       <div className={cn('flex h-16 shrink-0 items-center gap-2.5', collapsed ? 'justify-center' : 'px-5')}>
-        <Link to="/" onClick={onNavigate} aria-label="Villa Console, dashboard" className="flex items-center gap-2.5">
+        <Link to="/" onClick={onNavigate} aria-label="WIT Hospitality, dashboard" className="flex items-center gap-2.5">
           <BrandMark className="size-7 text-fg" />
           {!collapsed && (
             <span className="text-base font-bold tracking-tight">
-              Villa Console<span className="text-accent">.</span>
+              WIT Hospitality<span className="text-accent">.</span>
             </span>
           )}
         </Link>

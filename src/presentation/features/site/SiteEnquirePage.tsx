@@ -22,8 +22,8 @@ export default function SiteEnquirePage() {
   return (
     <div className="mx-auto grid max-w-7xl gap-12 px-6 pt-14 pb-24 md:grid-cols-12 md:px-12 md:pt-20">
       <div className="md:col-span-4">
-        <p className="s-label s-eyebrow text-(--s-terra)">{owner ? 'For property owners' : 'Request to book'}</p>
-        <h1 className="s-serif mt-4 text-5xl leading-[1.02] text-(--s-ink) sm:text-6xl">{owner ? 'Tell us about your property' : 'Tell us when, and who is coming'}</h1>
+        <p className="s-label s-eyebrow text-(--s-red)">{owner ? 'For property owners' : 'Request to book'}</p>
+        <h1 className="s-serif mt-4 text-5xl leading-[1.02] text-(--s-ink) sm:text-6xl">{owner ? 'Tell us about your property' : 'Tell us when, and who is coming'}<span className="text-(--s-red-mark)">.</span></h1>
         <p className="s-italic mt-4 text-2xl leading-snug text-(--s-body)">{owner ? 'We visit before we propose anything.' : 'A person reads every request.'}</p>
         <p className="mt-5 text-(--s-body)">
           {owner

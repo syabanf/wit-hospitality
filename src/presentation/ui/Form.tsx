@@ -14,7 +14,7 @@ interface FieldProps {
 export function Field({ label, htmlFor, error, hint, children, className }: FieldProps) {
   return (
     <div className={cn('min-w-0', className)}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-medium text-muted">
+      <label htmlFor={htmlFor} className="mb-2 block text-sm font-medium text-fg">
         {label}
       </label>
       {children}
@@ -34,7 +34,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        'block w-full rounded-panel border border-line-strong bg-raised px-4 py-3 text-base text-fg outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:text-sm',
+        'block w-full rounded-panel border border-line-strong bg-card px-4 py-3 text-base text-fg outline-none transition-[border-color,box-shadow] placeholder:text-muted hover:border-subtle focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-accent/15 aria-[invalid=true]:border-danger md:text-sm',
         className,
       )}
       rows={3}

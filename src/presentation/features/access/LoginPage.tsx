@@ -70,7 +70,7 @@ export default function LoginPage() {
           <span className="flex items-center gap-2.5">
             <BrandMark className="size-7 text-fg" />
             <span className="text-base font-bold tracking-tight">
-              Villa Console<span className="text-accent">.</span>
+              WIT Hospitality<span className="text-accent">.</span>
             </span>
           </span>
           <ThemeToggle />
@@ -80,7 +80,7 @@ export default function LoginPage() {
             <h1 id="login-title" className="text-2xl font-bold tracking-tight">
               Sign in<span className="text-accent">.</span>
             </h1>
-            <p className="mt-1 text-sm text-muted">Bali Villa Console for 20 units in 4 locations.</p>
+            <p className="mt-1 text-sm text-muted">Villa and hotel console for 20 units in 4 locations.</p>
             <form onSubmit={(e) => void signIn(e)} className="mt-6 space-y-4">
               <Field label="Email" htmlFor="login-email" error={errors.email}>
                 <Input id="login-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@balivillas.id" />

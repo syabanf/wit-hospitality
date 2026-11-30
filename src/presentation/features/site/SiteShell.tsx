@@ -125,10 +125,10 @@ export default function SiteShell() {
 
   return (
     <div className="site min-h-dvh pb-16 lg:pb-0">
-      <a href="#site-main" className="sr-only z-50 rounded-full bg-(--s-ink) px-4 py-2 text-(--s-cream) focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#site-main" className="sr-only z-50 rounded-full bg-(--s-ink) px-4 py-2 text-(--s-light) focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Skip to content
       </a>
-      <header className={cn('fixed inset-x-0 top-0 z-30 transition-colors duration-500', overHero ? 'on-dark text-(--s-cream)' : 's-frost text-(--s-ink)')}>
+      <header className={cn('fixed inset-x-0 top-0 z-30 transition-colors duration-500', overHero ? 'on-dark text-(--s-light)' : 's-frost text-(--s-ink)')}>
         <div className="mx-auto grid h-16 grid-cols-[1fr_auto] items-center gap-4 px-5 md:h-18 md:px-10 lg:grid-cols-[1fr_auto_1fr]">
           <Link to="/stay" className="flex flex-col justify-self-start leading-none">
             <span className="s-serif text-xl text-current">{WORDMARK}</span>
@@ -147,7 +147,7 @@ export default function SiteShell() {
           </nav>
           <div className="flex items-center gap-2 justify-self-end">
             <span className="hidden sm:contents">
-              <Link to="/stay/enquire" className={button({ tone: overHero ? 'cream' : 'ink', size: 'sm' })}>
+              <Link to="/stay/enquire" className={button({ tone: 'red', size: 'sm' })}>
                 Book
               </Link>
             </span>
@@ -161,10 +161,10 @@ export default function SiteShell() {
 
       <div id="site-menu" hidden={!menu} className="fixed inset-0 z-40">
         <div aria-hidden className="s-menu-back absolute inset-0" onClick={() => setMenuOn(null)} />
-        <div ref={panel} role="dialog" aria-modal="true" aria-label="Site menu" className="s-menu-panel on-dark absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col overflow-y-auto bg-(--s-forest) px-6 py-6 text-(--s-cream) md:px-12">
+        <div ref={panel} role="dialog" aria-modal="true" aria-label="Site menu" className="s-menu-panel on-dark absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col overflow-y-auto bg-(--s-ink-2) px-6 py-6 text-(--s-light) md:px-12">
           <div className="flex items-center justify-between">
-            <span className="s-serif text-xl text-(--s-cream)">{WORDMARK}</span>
-            <button type="button" className="inline-flex size-11 items-center justify-center rounded-full border border-(--s-cream)/40" aria-label="Close the menu" onClick={() => setMenuOn(null)}>
+            <span className="s-serif text-xl text-(--s-light)">{WORDMARK}</span>
+            <button type="button" className="inline-flex size-11 items-center justify-center rounded-full border border-(--s-light)/40" aria-label="Close the menu" onClick={() => setMenuOn(null)}>
               <X aria-hidden className="size-5" />
             </button>
           </div>
@@ -172,7 +172,7 @@ export default function SiteShell() {
             <ul className="space-y-1">
               {MENU_LINKS.map((l, i) => (
                 <li key={l.to} className="s-rise" style={{ animationDelay: `${120 + i * 60}ms` }}>
-                  <Link to={l.to} className="s-serif block text-5xl leading-tight text-(--s-cream) transition-colors hover:text-(--s-sand) sm:text-6xl">
+                  <Link to={l.to} className="s-serif block text-5xl leading-tight text-(--s-light) transition-colors hover:text-(--s-silver) sm:text-6xl">
                     {l.label}
                   </Link>
                 </li>
@@ -181,20 +181,20 @@ export default function SiteShell() {
             <div className="space-y-8">
               <img src={photoUrl(MENU_PHOTO, 600)} alt={MENU_PHOTO.alt} width={600} height={400} loading="lazy" decoding="async" className="aspect-[4/3] w-full max-w-xs bg-(--s-ink) object-cover" />
               <div>
-                <p className="s-label text-(--s-sand)">The properties</p>
+                <p className="s-label text-(--s-silver)">The properties</p>
                 <ul className="mt-3 space-y-1">
                   {options.data?.villas.map((v) => (
                     <li key={v.id}>
-                      <NavLink to={`/stay/villas/${v.id}`} className="s-serif text-xl text-(--s-cream) hover:text-(--s-sand)">
+                      <NavLink to={`/stay/villas/${v.id}`} className="s-serif text-xl text-(--s-light) hover:text-(--s-silver)">
                         {v.name}
                       </NavLink>
-                      <span className="ml-2 text-sm text-(--s-cream)/75">{v.location.name}</span>
+                      <span className="ml-2 text-sm text-(--s-light)/75">{v.location.name}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               <div className="space-y-1 text-sm">
-                <p className="s-label text-(--s-sand)">Contact</p>
+                <p className="s-label text-(--s-silver)">Contact</p>
                 <ContactLink kind="WhatsApp" line={contact.whatsapp} />
                 <ContactLink kind="Email" line={contact.email} />
               </div>
@@ -212,7 +212,7 @@ export default function SiteShell() {
           { kind: 'WhatsApp', line: contact.whatsapp, Icon: MessageCircle },
           { kind: 'Email', line: contact.email, Icon: Mail },
         ].map(({ kind, line, Icon }) => (
-          <a key={kind} href={line.href ?? '#contact'} aria-label={line.placeholder ? `${kind}, not yet set` : `${kind} ${line.label}`} className="inline-flex size-10 items-center justify-center rounded-full border border-(--s-cream)/40 bg-(--s-ink) text-(--s-cream) shadow-lg transition-colors hover:bg-(--s-terra)">
+          <a key={kind} href={line.href ?? '#contact'} aria-label={line.placeholder ? `${kind}, not yet set` : `${kind} ${line.label}`} className="inline-flex size-10 items-center justify-center rounded-full border border-(--s-light)/40 bg-(--s-ink) text-(--s-light) shadow-lg transition-colors hover:bg-(--s-red)">
             <Icon aria-hidden className="size-4" />
           </a>
         ))}
@@ -223,15 +223,15 @@ export default function SiteShell() {
           <Link to="/stay/search" className={button({ tone: 'ghost-dark', size: 'sm' })}>
             Find dates
           </Link>
-          <Link to="/stay/enquire" className={button({ tone: 'ink', size: 'sm' })}>
+          <Link to="/stay/enquire" className={button({ tone: 'red', size: 'sm' })}>
             Book
           </Link>
         </nav>
       )}
 
-      <footer id="contact" className="on-dark bg-(--s-forest) text-(--s-cream)">
+      <footer id="contact" className="on-dark bg-(--s-ink-2) text-(--s-light)">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-10 gap-y-5 px-6 pt-12 pb-6 md:px-12">
-          <Link to="/stay" className="s-serif text-2xl text-(--s-cream)">
+          <Link to="/stay" className="s-serif text-2xl text-(--s-light)">
             {WORDMARK}
           </Link>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
@@ -248,7 +248,7 @@ export default function SiteShell() {
             <ContactLink kind="WhatsApp" line={contact.whatsapp} />
           </div>
         </div>
-        <div className="mx-auto flex max-w-7xl flex-wrap gap-x-6 gap-y-2 border-t border-(--s-line-light) px-6 py-5 text-xs text-(--s-cream)/80 md:px-12">
+        <div className="mx-auto flex max-w-7xl flex-wrap gap-x-6 gap-y-2 border-t border-(--s-line-light) px-6 py-5 text-xs text-(--s-light)/80 md:px-12">
           <span>
             © {year && `${year} `}
             {WORDMARK}
@@ -275,7 +275,7 @@ function ContactLink({ kind, line }: { kind: string; line: ReturnType<typeof con
         </a>
       ) : (
         <span>
-          {line.label} <span className="text-(--s-sand)">(placeholder)</span>
+          {line.label} <span className="text-(--s-silver)">(placeholder)</span>
         </span>
       )}
     </p>

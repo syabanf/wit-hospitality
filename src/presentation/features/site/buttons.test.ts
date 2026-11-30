@@ -43,6 +43,6 @@ describe('site buttons', () => {
   })
 
   it('catches a layered colour', () => {
-    expect(clashes(`${button({ tone: 'ink' })} bg-(--s-cream) text-(--s-ink)`)).toHaveLength(2)
+    expect(clashes(`${button({ tone: 'ink' })} bg-(--s-light) text-(--s-ink)`)).toHaveLength(2)
   })
 })

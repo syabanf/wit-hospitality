@@ -22,8 +22,8 @@ export default function SiteSearchPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 pt-14 pb-24 md:px-12 md:pt-20">
-      <p className="s-label text-(--s-terra)">Availability</p>
-      <h1 className="s-serif mt-3 text-5xl leading-[1.02] sm:text-7xl">{asked && !problem ? `${plural(results.length, 'stay')} free in ${place}` : 'Find your dates'}</h1>
+      <p className="s-label text-(--s-red)">Availability</p>
+      <h1 className="s-serif mt-3 text-5xl leading-[1.02] sm:text-7xl">{asked && !problem ? `${plural(results.length, 'stay')} free in ${place}` : 'Find your dates'}<span className="text-(--s-red-mark)">.</span></h1>
       {asked && !problem && (
         <p className="mt-4 text-(--s-body)">
           {fullDay(q.checkIn)} to {fullDay(q.checkOut)}, {plural(q.guests, 'guest')}. Cheapest first; totals include service and PB1.
@@ -33,7 +33,7 @@ export default function SiteSearchPage() {
 
       <div aria-live="polite" className="mt-16 space-y-10">
         <h2 className="sr-only">Results</h2>
-        {asked && problem && <p className="text-(--s-terra)">{problem}</p>}
+        {asked && problem && <p className="text-(--s-red)">{problem}</p>}
         {results.map((r) => (
           <OfferCard key={`${r.villa.id}-${r.groupId}`} offer={r} checkIn={q.checkIn} checkOut={q.checkOut} guests={q.guests} />
         ))}

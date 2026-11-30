@@ -44,7 +44,7 @@ export default function SiteVillaPage() {
 
   return (
     <>
-      <section ref={heroRef} aria-labelledby="villa-title" className="on-dark relative isolate flex min-h-[88svh] items-end overflow-hidden bg-(--s-ink) text-(--s-cream)">
+      <section ref={heroRef} aria-labelledby="villa-title" className="on-dark relative isolate flex min-h-[88svh] items-end overflow-hidden bg-(--s-ink) text-(--s-light)">
         {villa.photos[0] ? (
           <img src={villa.photos[0].url} alt={villa.photos[0].caption || villa.name} width={1800} height={1200} fetchPriority="high" decoding="async" className="s-kenburns absolute inset-0 -z-20 size-full object-cover" />
         ) : (
@@ -52,17 +52,17 @@ export default function SiteVillaPage() {
         )}
         <div aria-hidden className="s-scrim-hero absolute inset-0 -z-10" />
         <div className="mx-auto w-full max-w-7xl px-8 pt-32 pb-16 md:px-14 md:pb-20">
-          <nav aria-label="Breadcrumb" className="s-label s-rise text-(--s-cream)">
+          <nav aria-label="Breadcrumb" className="s-label s-rise text-(--s-light)">
             <Link to="/stay#villas" className="underline-offset-4 hover:underline">
               Villas
             </Link>
             <span aria-hidden> / </span>
             <span aria-current="page">{villa.name}</span>
           </nav>
-          <h1 id="villa-title" className="s-display s-rise mt-5 text-[clamp(3.5rem,13vw,11rem)] text-(--s-cream)" style={{ animationDelay: '0.15s' }}>
+          <h1 id="villa-title" className="s-display s-rise mt-5 text-[clamp(3.5rem,13vw,11rem)] text-(--s-light)" style={{ animationDelay: '0.15s' }}>
             {villa.name}
           </h1>
-          <p className="s-rise mt-4 max-w-xl text-base text-(--s-cream)" style={{ animationDelay: '0.3s' }}>
+          <p className="s-rise mt-4 max-w-xl text-base text-(--s-light)" style={{ animationDelay: '0.3s' }}>
             {villa.location.name}, {villa.location.area}. {villa.description}
           </p>
         </div>
@@ -109,20 +109,20 @@ export default function SiteVillaPage() {
           </div>
           <dl className="grid gap-8 sm:grid-cols-2 md:col-span-8">
             <div>
-              <dt className="s-label text-(--s-terra)">Check-in</dt>
+              <dt className="s-label text-(--s-red)">Check-in</dt>
               <dd className="s-serif mt-2 text-3xl text-(--s-ink)">From {villa.checkInTime}</dd>
             </div>
             <div>
-              <dt className="s-label text-(--s-terra)">Check-out</dt>
+              <dt className="s-label text-(--s-red)">Check-out</dt>
               <dd className="s-serif mt-2 text-3xl text-(--s-ink)">By {villa.checkOutTime}</dd>
             </div>
             <div>
-              <dt className="s-label text-(--s-terra)">Cancellation, {villa.cancellation.label.toLowerCase()}</dt>
+              <dt className="s-label text-(--s-red)">Cancellation, {villa.cancellation.label.toLowerCase()}</dt>
               <dd className="mt-2 text-(--s-body)">{villa.cancellation.text}</dd>
             </div>
             {villa.houseRules.length > 0 && (
               <div className="sm:col-span-2">
-                <dt className="s-label text-(--s-terra)">House rules</dt>
+                <dt className="s-label text-(--s-red)">House rules</dt>
                 <dd>
                   <ul className="mt-2 grid gap-x-10 gap-y-2 border-t border-(--s-line) pt-3 text-(--s-body) md:grid-cols-2">
                     {villa.houseRules.map((r) => (
@@ -136,7 +136,7 @@ export default function SiteVillaPage() {
         </div>
       </section>
 
-      <section aria-labelledby="rooms-title" className="bg-(--s-stone) py-24 md:py-32">
+      <section aria-labelledby="rooms-title" className="bg-(--s-card) py-24 md:py-32">
         <div className="mx-auto max-w-7xl px-6 md:px-12">
           <SectionHead id="rooms-title" eyebrow={`${villa.terms.units} and prices`} title={roomTypes.length === 1 ? `One kind of ${roomTypes[0]?.unitNoun ?? 'room'}` : `${roomTypes.length} kinds to choose from`}>
             The next two weeks at the price we sell direct, a night. {taxNote && `${taxNote}.`}
@@ -152,7 +152,7 @@ export default function SiteVillaPage() {
 
       {stayNotes.length > 0 && (
         <section aria-labelledby="rules-title" className="mx-auto max-w-7xl px-6 py-20 md:px-12">
-          <h2 id="rules-title" className="s-label text-(--s-terra)">
+          <h2 id="rules-title" className="s-label text-(--s-red)">
             Stay notes
           </h2>
           <ul className="mt-6 grid gap-x-10 gap-y-4 md:grid-cols-2">
@@ -167,7 +167,7 @@ export default function SiteVillaPage() {
 
       {villa.open && <Checker villaId={villa.id} today={today} maxGuests={villa.sleeps || 8} onRequest={request} />}
 
-      <section id="request" aria-labelledby="request-title" className="scroll-mt-24 bg-(--s-stone) py-24 md:py-32">
+      <section id="request" aria-labelledby="request-title" className="scroll-mt-24 bg-(--s-card) py-24 md:py-32">
         <div className="mx-auto grid max-w-7xl gap-12 px-6 md:grid-cols-12 md:px-12">
           <div className="md:col-span-4">
             <SectionHead id="request-title" eyebrow="Request to book" title={`Stay at ${villa.name}`}>
@@ -205,7 +205,7 @@ export default function SiteVillaPage() {
 /** One key fact in huge display type; `small` for words and prices that would not fit the column. */
 function Fact({ label, delay, small = false, children }: { label: string; delay: number; small?: boolean; children: ReactNode }) {
   return (
-    <Reveal delay={delay} className="flex min-h-48 flex-col justify-between bg-(--s-cream) px-5 py-10 md:px-10 md:py-14">
+    <Reveal delay={delay} className="flex min-h-48 flex-col justify-between bg-(--s-light) px-5 py-10 md:px-10 md:py-14">
       <dt className="s-label text-(--s-muted)">{label}</dt>
       <dd className={`s-display mt-4 break-words text-(--s-ink) ${small ? 'text-[clamp(1.35rem,3.2vw,2.6rem)] leading-tight' : 'text-[clamp(3.5rem,9vw,7.5rem)]'}`}>{children}</dd>
     </Reveal>
@@ -215,7 +215,7 @@ function Fact({ label, delay, small = false, children }: { label: string; delay:
 function List({ title, items }: { title: string; items: readonly string[] }) {
   return (
     <div>
-      <h3 className="s-label text-(--s-terra)">{title}</h3>
+      <h3 className="s-label text-(--s-red)">{title}</h3>
       <ul className="mt-4 border-t border-(--s-line)">
         {items.map((i, n) => (
           <Reveal as="li" key={i} delay={n * 50} className="border-b border-(--s-line) py-3 text-(--s-ink)">
@@ -259,10 +259,10 @@ function Gallery({ name, photos }: { name: string; photos: readonly Photo[] }) {
           Around {name}
         </h2>
         <div className="flex gap-2">
-          <button type="button" className="inline-flex size-11 items-center justify-center rounded-full border border-(--s-line) text-(--s-ink) hover:bg-(--s-ink) hover:text-(--s-cream)" aria-label="Previous photos" onClick={() => scroll(-1)}>
+          <button type="button" className="inline-flex size-11 items-center justify-center rounded-full border border-(--s-line) text-(--s-ink) hover:bg-(--s-ink) hover:text-(--s-light)" aria-label="Previous photos" onClick={() => scroll(-1)}>
             <ArrowLeft aria-hidden className="size-4" />
           </button>
-          <button type="button" className="inline-flex size-11 items-center justify-center rounded-full border border-(--s-line) text-(--s-ink) hover:bg-(--s-ink) hover:text-(--s-cream)" aria-label="Next photos" onClick={() => scroll(1)}>
+          <button type="button" className="inline-flex size-11 items-center justify-center rounded-full border border-(--s-line) text-(--s-ink) hover:bg-(--s-ink) hover:text-(--s-light)" aria-label="Next photos" onClick={() => scroll(1)}>
             <ArrowRight aria-hidden className="size-4" />
           </button>
         </div>
@@ -333,14 +333,14 @@ function RoomType({ type, onRequest }: { type: SiteRoomType; onRequest: () => vo
             From <CountMoney value={type.fromPrice} className="s-serif text-3xl text-(--s-ink)" /> a night
           </p>
         )}
-        <button type="button" className={`${button()} mt-6`} onClick={onRequest}>
+        <button type="button" className={`${button({ tone: 'red' })} mt-6`} onClick={onRequest}>
           Request this room
           <ArrowRight aria-hidden className="size-4" />
         </button>
       </div>
       <ol className="s-snap flex gap-px overflow-x-auto bg-(--s-line) lg:col-span-8 lg:grid lg:grid-cols-7" aria-label={`${type.name}, price a night for the next 14 nights`}>
         {type.strip.map((n) => (
-          <li key={n.date} className="w-24 shrink-0 bg-(--s-cream) px-3 py-4 lg:w-auto">
+          <li key={n.date} className="w-24 shrink-0 bg-(--s-light) px-3 py-4 lg:w-auto">
             <span className="s-label block text-(--s-muted)">{shortWeekday(n.date)}</span>
             <span className="s-serif block text-2xl text-(--s-ink)">{Number(n.date.slice(8))}</span>
             <span className="mt-1 block text-xs text-(--s-body) tabular-nums">{moneyCompact(n.rate)}</span>
@@ -364,22 +364,22 @@ function Checker({ villaId, today, maxGuests, onRequest }: { villaId: string; to
     <section aria-labelledby="check-title" className="mx-auto max-w-7xl px-6 py-24 md:px-12">
       <SectionHead id="check-title" eyebrow="Availability" title="Check your dates" />
       <form
-        className="mt-10 grid gap-6 sm:grid-cols-[1fr_1fr_0.7fr_auto] sm:items-end"
+        className="mt-10 grid gap-5 rounded-[28px] bg-(--s-card) p-5 shadow-[0_30px_60px_-36px_rgb(16_17_18/0.35)] sm:grid-cols-[1fr_1fr_0.7fr_auto] sm:items-end sm:p-6"
         onSubmit={(e) => {
           e.preventDefault()
           setQuery(draft)
         }}
       >
         <label htmlFor={`${id}-in`} className="block">
-          <span className="s-label text-(--s-muted)">Check-in</span>
+          <span className="s-flabel">Check-in</span>
           <input id={`${id}-in`} type="date" className="s-field" min={today} value={draft.checkIn} onChange={(e) => setDraft({ ...draft, checkIn: e.target.value, checkOut: draft.checkOut > e.target.value ? draft.checkOut : addDays(e.target.value, 3) })} />
         </label>
         <label htmlFor={`${id}-out`} className="block">
-          <span className="s-label text-(--s-muted)">Check-out</span>
+          <span className="s-flabel">Check-out</span>
           <input id={`${id}-out`} type="date" className="s-field" min={addDays(draft.checkIn || today, 1)} value={draft.checkOut} onChange={(e) => setDraft({ ...draft, checkOut: e.target.value })} />
         </label>
         <label htmlFor={`${id}-g`} className="block">
-          <span className="s-label text-(--s-muted)">Guests</span>
+          <span className="s-flabel">Guests</span>
           <select id={`${id}-g`} className="s-field" value={draft.guests} onChange={(e) => setDraft({ ...draft, guests: Number(e.target.value) })}>
             {Array.from({ length: maxGuests }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>
@@ -388,14 +388,14 @@ function Checker({ villaId, today, maxGuests, onRequest }: { villaId: string; to
             ))}
           </select>
         </label>
-        <button type="submit" className={button()}>
+        <button type="submit" className={button({ tone: 'red' })}>
           Check
         </button>
       </form>
       <div aria-live="polite" className="mt-10 space-y-8">
         {result.status === 'loading' && <p className="s-label text-(--s-muted)">Checking</p>}
-        {result.status === 'error' && <p className="text-(--s-terra)">{result.error.message}</p>}
-        {result.data?.problem && <p className="text-(--s-terra)">{result.data.problem}</p>}
+        {result.status === 'error' && <p className="text-(--s-red)">{result.error.message}</p>}
+        {result.data?.problem && <p className="text-(--s-red)">{result.data.problem}</p>}
         {result.status === 'ready' &&
           result.data.offers.map((o) => (
             <OfferCard key={o.groupId} offer={o} checkIn={query.checkIn} checkOut={query.checkOut} guests={query.guests} showVilla={false} onRequest={() => onRequest({ groupId: o.groupId, ...query })} />
