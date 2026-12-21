@@ -1,15 +1,16 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, ChevronDown, Cpu, GitBranch } from 'lucide-react'
-import { ROLE_LABEL, ROLES, type Role } from '@/domain/access'
+import { ROLE_LABEL, type Role } from '@/domain/access'
 import { ORIGIN_LABEL } from '@/domain/finance'
-import { ACTOR_LABEL, type GuideActor, type GuideFlow, type GuideStep, type StateMachine, type StepSystem } from '@/application/guide'
+import type { GuideFlow, GuideStep, StateMachine, StepSystem } from '@/application/guide'
 import { REPORTS } from '@/application/reports'
 import { cn } from '@/lib/cn'
 import { Dot, Tag, type Tone } from '../../ui/Badge'
 import { Card, CardHeader } from '../../ui/Card'
-
-const actorLabel = (a: GuideActor) => ((ROLES as readonly string[]).includes(a) ? ROLE_LABEL[a as Role] : ACTOR_LABEL[a as 'guest' | 'system'])
+import { Tabs } from '../../ui/Tabs'
+import { FlowClicks } from './Clicks'
+import { actorLabel } from './labels'
 
 export function RoleTags({ roles }: { roles: readonly Role[] }) {
   if (roles.length === 0) return <span className="text-xs text-muted">No role by default</span>
@@ -84,8 +85,28 @@ function SystemPanel({ step, system }: { step: GuideStep; system: StepSystem }) 
   )
 }
 
+const VIEWS = [
+  { value: 'clicks', label: 'Click by click' },
+  { value: 'map', label: 'Flow map' },
+] as const
+
+/** One flow: what to click at each step, or the map with its branches and system detail. */
+export function FlowCard({ flow }: { flow: GuideFlow }) {
+  const [view, setView] = useState<(typeof VIEWS)[number]['value']>('clicks')
+  return (
+    <Card aria-labelledby={`flow-${flow.id}`}>
+      <CardHeader id={`flow-${flow.id}`} title={flow.title} icon={<GitBranch aria-hidden className="size-5 text-muted" />} />
+      <div className="-mt-2 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted">{flow.summary}</p>
+        <Tabs label={`How to read ${flow.title}`} value={view} onChange={setView} options={VIEWS} />
+      </div>
+      {view === 'clicks' ? <FlowClicks flow={flow} /> : <FlowMap flow={flow} />}
+    </Card>
+  )
+}
+
 /** A flow as numbered steps: a row with scrolling on desktop, a column on the phone. Each step opens its system detail below. */
-export function FlowDiagram({ flow }: { flow: GuideFlow }) {
+function FlowMap({ flow }: { flow: GuideFlow }) {
   const [open, setOpen] = useState<number | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   const step = open === null ? null : flow.steps[open]
@@ -97,9 +118,7 @@ export function FlowDiagram({ flow }: { flow: GuideFlow }) {
   }
 
   return (
-    <Card aria-labelledby={`flow-${flow.id}`}>
-      <CardHeader id={`flow-${flow.id}`} title={flow.title} icon={<GitBranch aria-hidden className="size-5 text-muted" />} />
-      <p className="-mt-2 mb-4 max-w-2xl text-sm text-muted">{flow.summary}</p>
+    <>
       <ol className="stagger flex flex-col gap-3 lg:flex-row lg:overflow-x-auto lg:pb-2">
         {flow.steps.map((s, i) => (
           <li key={s.title} className="flex flex-col lg:flex-row lg:items-stretch">
@@ -158,7 +177,7 @@ export function FlowDiagram({ flow }: { flow: GuideFlow }) {
       <div ref={panel} className={step?.system ? 'mt-4 hidden lg:block' : undefined}>
         {step?.system && <SystemPanel step={step} system={step.system} />}
       </div>
-    </Card>
+    </>
   )
 }
 

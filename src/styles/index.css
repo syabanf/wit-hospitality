@@ -41,6 +41,31 @@
     color-scheme: light;
     print-color-adjust: exact;
   }
+  /* The walkthrough's marks: the card a click is in, and the button or field itself. */
+  [data-guide-section] {
+    outline: 2px dashed var(--color-accent);
+    outline-offset: 4px;
+  }
+  [data-guide-control] {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+    animation: guide-pulse 1.4s ease-out 3;
+  }
+  [data-guide-section],
+  [data-guide-control] {
+    scroll-margin-block: 6rem;
+  }
+  div[data-guide-control] {
+    border-radius: 1rem;
+  }
+  @keyframes guide-pulse {
+    from {
+      box-shadow: 0 0 0 3px rgb(237 28 36 / 0.45);
+    }
+    to {
+      box-shadow: 0 0 0 16px rgb(237 28 36 / 0);
+    }
+  }
   /* A line drawn from left to right; the path needs pathLength="1". */
   .draw-line {
     stroke-dasharray: 1;

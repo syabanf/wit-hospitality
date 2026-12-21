@@ -10,6 +10,8 @@ import type { CashAccount, TransactionStatus } from '@/domain/finance'
 import { SERVICE_KIND_LABEL } from '@/domain/roomService'
 import { shortDay, shortWeekday } from '@/lib/dates'
 import { money } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { useWalkthrough } from '../features/guide/useWalkthrough'
 import { useAccess } from '../hooks/useAccess'
 import { useResource } from '../hooks/useResource'
 import { useServices } from '../hooks/useServices'
@@ -234,6 +236,8 @@ function Shell() {
   const profile = useResource(`account.profile:${user.id}`, () => account.profile())
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   const [drawer, setDrawer] = useState(false)
+  // Room under the page, so its last button can scroll clear of the walkthrough panel.
+  const following = useWalkthrough() !== null
   const main = useRef<HTMLElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -284,7 +288,7 @@ function Shell() {
       <Sidebar collapsed={collapsed} onToggle={toggle} {...shared} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header attention={a} onMenu={() => setDrawer(true)} menuRef={menuButton} />
-        <main id="main" ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 outline-none md:px-6 lg:px-8 print:overflow-visible print:p-0">
+        <main id="main" ref={main} tabIndex={-1} className={cn('min-h-0 flex-1 overflow-y-auto px-4 outline-none md:px-6 lg:px-8 print:overflow-visible print:p-0', following ? 'pb-[55dvh]' : 'pb-8')}>
           <PhoneOffer />
           <div key={pathname} className="animate-rise">
             <Outlet />

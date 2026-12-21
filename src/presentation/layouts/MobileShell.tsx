@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { cn } from '@/lib/cn'
+import { useWalkthrough } from '../features/guide/useWalkthrough'
 import { MOBILE_SCREENS } from '../features/mobile/screens'
 import { AccessProvider } from './AccessProvider'
 import { ViewSwitch } from './ViewSwitch'
@@ -34,6 +35,7 @@ function TabBar() {
 /** The front-desk app: full width on a phone; on a wider screen one centred phone-width column on a grey backdrop, with the view switch in the corner. */
 export function MobileShell() {
   const { pathname } = useLocation()
+  const following = useWalkthrough() !== null
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
     top.current?.scrollIntoView({ block: 'start' })
@@ -48,6 +50,8 @@ export function MobileShell() {
         </div>
         <div className="mx-auto min-h-dvh w-full max-w-md bg-canvas md:border-x md:border-line md:shadow-card">
           <Outlet />
+          {/* Room under the page, so its last button can scroll clear of the walkthrough panel. */}
+          {following && <div aria-hidden className="h-[55dvh]" />}
         </div>
         <TabBar />
       </div>
