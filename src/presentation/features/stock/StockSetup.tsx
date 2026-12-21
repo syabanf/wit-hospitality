@@ -1,40 +1,17 @@
-import { useState } from 'react'
-import { Pencil } from 'lucide-react'
 import type { StockServices } from '@/application/stock'
 import type { StockItem } from '@/domain/stock'
 import { money } from '@/lib/format'
 import { useServices } from '../../hooks/useServices'
-import { Button } from '../../ui/Button'
 import { Card, CardHeader } from '../../ui/Card'
-import { Input, Select } from '../../ui/Field'
-import { fieldErrors } from '../../ui/fieldErrors'
+import { EditIcon } from '../../ui/EditIcon'
+import { Select } from '../../ui/Field'
 import { useToast } from '../../ui/useToast'
 
 type Overview = Awaited<ReturnType<StockServices['overview']>>
 
-/** The amenity kit per room type, edited as a quantity per amenity. */
-export function KitsCard({ kits, items, canEdit, onChanged }: { kits: Overview['kits']; items: readonly StockItem[]; canEdit: boolean; onChanged: () => void }) {
-  const { stock } = useServices()
-  const toast = useToast()
-  const [editing, setEditing] = useState<string | null>(null)
-  const [draft, setDraft] = useState<Record<string, number>>({})
-  const [saving, setSaving] = useState(false)
-  const amenities = items.filter((i) => i.kind === 'amenity' && i.active)
+/** The amenity kit per room type, each edited on its own page. */
+export function KitsCard({ kits, items, canEdit }: { kits: Overview['kits']; items: readonly StockItem[]; canEdit: boolean }) {
   const name = (id: string) => items.find((i) => i.id === id)?.name ?? id
-
-  async function save(groupId: string) {
-    setSaving(true)
-    try {
-      await stock.saveKit(groupId, Object.entries(draft).map(([itemId, quantity]) => ({ itemId, quantity })))
-      toast({ title: 'Saved the amenity kit' })
-      setEditing(null)
-      onChanged()
-    } catch (error) {
-      toast({ tone: 'danger', title: 'Could not save the kit', description: Object.values(fieldErrors(error))[0] })
-    } finally {
-      setSaving(false)
-    }
-  }
 
   return (
     <Card aria-labelledby="stock-kits">
@@ -53,35 +30,10 @@ export function KitsCard({ kits, items, canEdit, onChanged }: { kits: Overview['
                   </span>
                 </span>
                 <span className="text-sm tabular">{money(cost)}</span>
-                {canEdit && editing !== k.group.id && (
-                  <Button size="icon-sm" variant="ghost" aria-label={`Edit the ${k.group.name} kit`} onClick={() => {
-                    setDraft(Object.fromEntries(k.lines.map((l) => [l.itemId, l.quantity])))
-                    setEditing(k.group.id)
-                  }}>
-                    <Pencil aria-hidden className="size-4" />
-                  </Button>
-                )}
+                {canEdit && <EditIcon to={`/stock/kits/${k.group.id}`} name={`the ${k.group.name} kit`} />}
+
               </div>
-              {editing === k.group.id && (
-                <div className="mt-3 space-y-3 rounded-panel bg-raised p-4">
-                  <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {amenities.map((i) => (
-                      <li key={i.id} className="flex items-center gap-3">
-                        <span className="min-w-0 flex-1 truncate text-sm">{i.name}</span>
-                        <Input aria-label={`${i.name} per turnover`} className="h-10 w-20" type="number" inputMode="numeric" min={0} value={draft[i.id] ?? ''} onChange={(e) => setDraft({ ...draft, [i.id]: Number(e.target.value) })} />
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="accent" loading={saving} onClick={() => void save(k.group.id)}>
-                      Save kit
-                    </Button>
-                    <Button size="sm" variant="soft" onClick={() => setEditing(null)}>
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              )}
+
             </li>
           )
         })}

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Plus } from 'lucide-react'
 import { change } from '@/domain/dashboard'
@@ -7,10 +6,11 @@ import { money, moneyCompact } from '@/lib/format'
 import { useLayout } from '../../hooks/useLayout'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
 import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { TransactionRows } from '../shared/TransactionRows'
@@ -24,12 +24,30 @@ export default function FinancePage() {
   const { finance, clock } = useServices()
   const toast = useToast()
   const data = useResource('finance.overview', () => finance.overview())
-  const [opening, setOpening] = useState(false)
+  const { sub, back } = useSubPage('/finance')
   const [layout, setLayout] = useLayout()
 
   if (data.status === 'error' && !data.data) return <ErrorState error={data.error} onRetry={data.reload} />
   if (!data.data) return <CardSkeleton lines={8} />
   const d = data.data
+
+  if (sub === 'accounts/new')
+    return (
+      <>
+        <PageBar fallback="/finance" label="Cash and bank" />
+        <AccountForm
+          locations={d.locations}
+          today={clock.today()}
+          save={(input) => finance.createAccount(input)}
+          onDone={() => {
+            toast({ title: 'Opened the account' })
+            back()
+            data.reload()
+          }}
+          onCancel={back}
+        />
+      </>
+    )
 
   return (
     <div className="space-y-4">
@@ -37,9 +55,9 @@ export default function FinancePage() {
         <p className="max-w-xl text-sm text-muted">Each location keeps a cashbox; Airbnb payouts and salaries move through the bank. Only posted entries change a balance.</p>
         <div className="flex flex-wrap gap-2">
           <ViewToggle value={layout} onChange={setLayout} />
-          <Button variant="card" aria-pressed={opening} onClick={() => setOpening((v) => !v)}>
+          <Link to="/finance/accounts/new" className={buttonStyles({ variant: 'card' })}>
             <Plus aria-hidden className="size-4" /> Account
-          </Button>
+          </Link>
           <Link to="/finance/transfer" className={buttonStyles({ variant: 'card' })}>
             <ArrowLeftRight aria-hidden className="size-4" /> Transfer
           </Link>
@@ -51,19 +69,6 @@ export default function FinancePage() {
           </Link>
         </div>
       </div>
-      {opening && (
-        <AccountForm
-          locations={d.locations}
-          today={clock.today()}
-          save={(input) => finance.createAccount(input)}
-          onDone={() => {
-            toast({ title: 'Opened the account' })
-            setOpening(false)
-            data.reload()
-          }}
-          onCancel={() => setOpening(false)}
-        />
-      )}
       <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1360px]:grid-cols-4">
         <StatTile label="All balances" value={money(d.total)} hint={`${d.accounts.length} accounts`} to="/finance" />
         <StatTile label="Cash in, 30 days" value={money(d.summary.cashIn)} change={change(d.summary.cashIn, d.previous.cashIn)} to="/finance/cash-in" />

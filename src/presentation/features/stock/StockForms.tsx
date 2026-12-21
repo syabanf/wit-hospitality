@@ -60,7 +60,7 @@ function FormCard({ title, onSubmit, saving, submitLabel, errors, onCancel, chil
         <p className="text-lg font-semibold tracking-tight">{title}</p>
         {children}
         {errors.form && <p role="alert" className="text-xs font-medium text-danger">{errors.form}</p>}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="accent" loading={saving}>
             {submitLabel}
           </Button>

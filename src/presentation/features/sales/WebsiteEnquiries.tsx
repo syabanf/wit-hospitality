@@ -5,6 +5,7 @@ import type { EnquiryView } from '@/application/enquiries'
 import { ENQUIRY_STATUS_LABEL, ENQUIRY_TOPIC_LABEL, isOwnerEnquiry, type EnquiryStatus } from '@/domain/enquiry'
 import { shortDay } from '@/lib/dates'
 import { plural } from '@/lib/format'
+import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
 import { StatusPill, type Tone } from '../../ui/Badge'
@@ -20,8 +21,8 @@ import { useToast } from '../../ui/useToast'
 const TONE: Record<EnquiryStatus, Tone> = { new: 'warning', contacted: 'info', converted: 'success', closed: 'neutral' }
 const HINT: Record<EnquiryStatus, string> = { new: 'Waiting for a reply', contacted: 'Answered, no booking yet', converted: 'Booked', closed: 'No booking' }
 
-/** Requests to book from the public website: answer, convert into a booking, or close with a reason. */
-export default function EnquiriesPage() {
+/** Requests from the public website: turn one into a booking or a lead, answer it, or close it with a reason. */
+export function WebsiteEnquiries() {
   const { enquiries } = useServices()
   const data = useResource('enquiries.list', () => enquiries.list())
   const [chip, setChip] = useState<EnquiryStatus | 'all'>('all')
@@ -43,7 +44,7 @@ export default function EnquiriesPage() {
         <Link to="/stay" className="font-medium text-accent-text hover:underline">
           public site
         </Link>
-        . Nothing is held until you book it. Villa owners asking about management are marked Villa owner and do not convert into a booking.
+        . Nothing is held until you book it. Turn a stay into a booking, and a company, a group or a villa owner into a lead.
       </p>
       {shown.length === 0 && <EmptyState title="No enquiry here">Pick another tile.</EmptyState>}
       {shown.map((e) => (
@@ -55,6 +56,7 @@ export default function EnquiriesPage() {
 
 function EnquiryCard({ e, mayEdit, onChanged }: { e: EnquiryView; mayEdit: boolean; onChanged: () => void }) {
   const { enquiries } = useServices()
+  const { can } = useAccess()
   const toast = useToast()
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState<'contacted' | 'closed' | null>(null)
@@ -126,6 +128,11 @@ function EnquiryCard({ e, mayEdit, onChanged }: { e: EnquiryView; mayEdit: boole
           {convertible && (
             <Link to={`/bookings/new?enquiry=${e.id}`} className={buttonStyles({ variant: 'solid', size: 'sm' })}>
               Convert to booking
+            </Link>
+          )}
+          {can('sales', 'create') && (
+            <Link to={`/sales/accounts/new?enquiry=${e.id}`} className={buttonStyles({ variant: 'card', size: 'sm' })}>
+              Make a lead
             </Link>
           )}
           <Input value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="Note, needed to close" aria-label={`Note on ${e.number}`} className="h-10 min-w-48 flex-1" />

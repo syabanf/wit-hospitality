@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
-import { Bell, Menu, Smartphone, X } from 'lucide-react'
+import { Bell, CircleHelp, Menu, Smartphone, X } from 'lucide-react'
 import type { BookingView, HousekeepingRow, ServiceOrderView, ServiceRequestView, TransactionView, WorkOrderView } from '@/application/views'
 import type { LowStockRow } from '@/application/stock'
 import type { ForeignRow } from '@/application/guests'
@@ -21,6 +21,7 @@ import { locate, NAV_SECTIONS } from './dashboard/nav'
 import { Sidebar, SidebarContent } from './dashboard/Sidebar'
 import { ViewSwitch } from './ViewSwitch'
 import { counterpart, savedView, saveView } from './viewMode'
+import { buttonStyles } from '../ui/buttonStyles'
 
 const COLLAPSE_KEY = 'wit-sidebar'
 
@@ -171,6 +172,9 @@ function Header({ attention, onMenu, menuRef }: { attention?: Attention; onMenu:
           {shortWeekday(attention?.businessDate ?? today)}, {shortDay(attention?.businessDate ?? today)}
         </span>
       </Link>
+      <Link to={`/guide?for=${encodeURIComponent(pathname)}`} aria-label="How to use this page" title="How to use this page" className={buttonStyles({ variant: 'card', size: 'icon-lg' })}>
+        <CircleHelp aria-hidden className="size-5" />
+      </Link>
       <Notifications attention={attention} />
     </header>
   )
@@ -265,7 +269,7 @@ function Shell() {
 
   const a = attention.data
   const shared = {
-    counts: { arrivals: (a?.arrivals.length ?? 0) + (a?.late.length ?? 0), pending: (a?.mine.length ?? 0) + (a?.journals.length ?? 0), requests: a?.requests.length ?? 0, orders: a?.orders.length ?? 0, hr: a?.hrPending ?? 0, maintenance: a?.urgentJobs.length ?? 0, foreign: a?.unreported.length ?? 0, enquiries: a?.newEnquiries ?? 0, incidents: a?.incidents.length ?? 0 },
+    counts: { arrivals: (a?.arrivals.length ?? 0) + (a?.late.length ?? 0), pending: (a?.mine.length ?? 0) + (a?.journals.length ?? 0), requests: a?.requests.length ?? 0, orders: a?.orders.length ?? 0, hr: a?.hrPending ?? 0, maintenance: a?.urgentJobs.length ?? 0, foreign: a?.unreported.length ?? 0, enquiries: a?.newEnquiries ?? 0, incidents: a?.incidents.length ?? 0, salesAlerts: a?.salesAlerts ?? 0 },
     profile: profile.data,
   }
 

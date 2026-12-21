@@ -8,6 +8,7 @@ import { shortDay } from '@/lib/dates'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
@@ -35,21 +36,24 @@ const TABS: ReadonlyArray<{ value: Tab; label: string }> = [
 /** The board, the day's room attendant assignments, and linen with the laundry. */
 export default function HousekeepingPage() {
   const [params, setParams] = useSearchParams()
+  const { sub } = useSubPage('/housekeeping')
   const tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'board'
   return (
     <div className="space-y-4">
-      <Tabs
-        label="Housekeeping views"
-        options={TABS}
-        value={tab}
-        onChange={(t) => {
-          const search = new URLSearchParams(params)
-          if (t === 'board') search.delete('tab')
-          else search.set('tab', t)
-          setParams(search, { replace: true })
-        }}
-        className="max-w-full overflow-x-auto"
-      />
+      {!sub && (
+        <Tabs
+          label="Housekeeping views"
+          options={TABS}
+          value={tab}
+          onChange={(t) => {
+            const search = new URLSearchParams(params)
+            if (t === 'board') search.delete('tab')
+            else search.set('tab', t)
+            setParams(search, { replace: true })
+          }}
+          className="max-w-full overflow-x-auto"
+        />
+      )}
       {tab === 'board' ? <Board /> : tab === 'assign' ? <AssignmentsTab /> : <LinenTab />}
     </div>
   )

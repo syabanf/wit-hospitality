@@ -36,6 +36,11 @@
   .stagger > :nth-child(7) { animation-delay: 240ms; }
   .stagger > :nth-child(8) { animation-delay: 280ms; }
   .stagger > :nth-child(n + 9) { animation-delay: 320ms; }
+  /* The client's copy keeps its template colours on paper. */
+  .quote-paper {
+    color-scheme: light;
+    print-color-adjust: exact;
+  }
   /* A line drawn from left to right; the path needs pathLength="1". */
   .draw-line {
     stroke-dasharray: 1;

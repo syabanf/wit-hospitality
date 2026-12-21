@@ -1,7 +1,7 @@
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { ArrowRight, BookOpen, Network, Search } from 'lucide-react'
 import { ROLE_LABEL, ROLES, type Role } from '@/domain/access'
-import { GUIDE, GUIDE_FLOWS, rolesFor } from '@/application/guide'
+import { GUIDE, GUIDE_FLOWS, guideFor, rolesFor } from '@/application/guide'
 import { Button } from '../../ui/Button'
 import { Input } from '../../ui/Field'
 import { EmptyState } from '../../ui/States'
@@ -27,6 +27,8 @@ export default function GuideHubPage() {
     setParams(search, { replace: true })
   }
 
+  const about = guideFor(params.get('for') ?? '')
+  if (about) return <Navigate to={`/guide/${about.slug}`} replace />
   return (
     <div className="space-y-6">
       <p className="max-w-2xl text-sm text-muted">What each module does, who may use it, the rules it enforces and how work moves from one module to the next. Every step links to the page where it happens.</p>

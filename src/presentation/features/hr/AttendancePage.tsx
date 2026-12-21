@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Plus, Search } from 'lucide-react'
 import { ATTENDANCE_STATUS_LABEL, ATTENDANCE_STATUSES, type AttendanceStatus } from '@/domain/hr'
 import { placeLabel } from '@/domain/selfService'
@@ -6,14 +7,17 @@ import { shortDay } from '@/lib/dates'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill, Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { DateRangeFilter } from '../../ui/DateRangeFilter'
 import { Input, Select } from '../../ui/Field'
 import { Field } from '../../ui/Form'
 import { fieldErrors } from '../../ui/fieldErrors'
 import { ListTable } from '../../ui/ListTable'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { TableToolbar } from '../../ui/TableToolbar'
@@ -32,7 +36,7 @@ export default function AttendancePage() {
   const data = useResource('hr.attendance', () => hr.attendance())
   const { values, set, clear, active } = useFilters(['status', 'employee', 'q', 'from', 'to'] as const)
   const status = (CHIPS.find((c) => c === values.status) ?? 'all') as StatusFilter
-  const [recording, setRecording] = useState(false)
+  const { sub, back } = useSubPage('/hr/attendance')
   const [formStatus, setFormStatus] = useState<AttendanceStatus>('present')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -52,7 +56,7 @@ export default function AttendancePage() {
         note: String(f.get('note') ?? ''),
       })
       toast({ title: 'Attendance recorded', description: `${ATTENDANCE_STATUS_LABEL[r.status]} on ${shortDay(r.date)}` })
-      setRecording(false)
+      back()
       data.reload()
     } catch (error) {
       setErrors(fieldErrors(error))
@@ -67,20 +71,10 @@ export default function AttendancePage() {
   const rows = hr.filter(d.rows, { status, employeeId: values.employee || undefined, query: values.q, from: values.from || undefined, to: values.to || undefined }, (r) => r.date)
   const todays = d.rows.filter((r) => r.date === d.today)
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="max-w-xl space-y-2">
-          <p className="text-sm text-muted">Clock-in and clock-out per person per day. Staff clock themselves from the employee area; your edit wins and marks the row corrected. Minutes late count against the shift start and feed the payroll deduction.</p>
-          <ClockRadius editable={can('hr', 'edit')} />
-        </div>
-        {can('hr', 'edit') && (
-          <Button variant="accent" aria-pressed={recording} onClick={() => setRecording((v) => !v)}>
-            <Plus aria-hidden className="size-4" /> Record attendance
-          </Button>
-        )}
-      </div>
-      {recording && (
+  if (sub === 'new' && can('hr', 'edit'))
+    return (
+      <>
+        <PageBar fallback="/hr/attendance" label="Attendance" />
         <Card as="div" aria-label="Record attendance">
           <form onSubmit={(e) => void record(e)} className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
             <Field label="Employee" htmlFor="at-emp" error={errors.employeeId} className="col-span-2">
@@ -106,13 +100,28 @@ export default function AttendancePage() {
               <Button type="submit" variant="accent" loading={saving}>
                 Save
               </Button>
-              <Button variant="soft" onClick={() => setRecording(false)}>
+              <Button variant="soft" onClick={back}>
                 Cancel
               </Button>
             </div>
           </form>
         </Card>
-      )}
+      </>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-xl space-y-2">
+          <p className="text-sm text-muted">Clock-in and clock-out per person per day. Staff clock themselves from the employee area; your edit wins and marks the row corrected. Minutes late count against the shift start and feed the payroll deduction.</p>
+          <ClockRadius editable={can('hr', 'edit')} />
+        </div>
+        {can('hr', 'edit') && (
+          <Link to="/hr/attendance/new" className={buttonStyles({ variant: 'accent' })}>
+            <Plus aria-hidden className="size-4" /> Record attendance
+          </Link>
+        )}
+      </div>
       <div className="stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatTile label="Present today" value={todays.filter((r) => r.status === 'present' || r.status === 'late').length} hint={`of ${d.employees.length} active`} onClick={() => set({ from: d.today, to: d.today, status: '' })} active={values.from === d.today && values.to === d.today && status === 'all'} />
         <StatTile label="Late today" value={todays.filter((r) => r.status === 'late').length} onClick={() => set({ from: d.today, to: d.today, status: 'late' })} active={values.from === d.today && status === 'late'} />

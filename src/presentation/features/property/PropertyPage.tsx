@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowRight, Pencil, Plus, Repeat, Wand2 } from 'lucide-react'
 import { buttonStyles } from '../../ui/buttonStyles'
@@ -9,31 +8,20 @@ import { useLayout } from '../../hooks/useLayout'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
 import { Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
 import { Card, CardHeader } from '../../ui/Card'
-import { useToast } from '../../ui/useToast'
 import { ViewToggle } from '../../ui/ViewToggle'
 import { UnitTable } from './UnitTable'
 import { CardSkeleton, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { NIGHT_CLASS, NIGHT_LABEL } from '../shared/tones'
-import { LocationForm, VillaForm } from './forms'
 
 /** Locations as filter tiles, then every villa with its unit grid and group rules. */
 export default function PropertyPage() {
   const { property } = useServices()
   const data = useResource('property.overview', () => property.overview())
-  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const locationId = params.get('location') ?? ''
-  const [form, setForm] = useState<'location' | 'edit-location' | 'villa' | null>(null)
   const [layout, setLayout] = useLayout()
-
-  function done(title: string) {
-    toast({ title })
-    setForm(null)
-    data.reload()
-  }
 
   if (data.status === 'error' && !data.data) return <ErrorState error={data.error} onRetry={data.reload} />
   if (!data.data) return <CardSkeleton lines={8} />
@@ -57,26 +45,21 @@ export default function PropertyPage() {
         <div className="flex flex-wrap gap-2">
           <ViewToggle value={layout} onChange={setLayout} />
           {current && (
-            <Button variant="card" aria-pressed={form === 'edit-location'} onClick={() => setForm(form === 'edit-location' ? null : 'edit-location')}>
+            <Link to={`/property/locations/${current.id}`} className={buttonStyles({ variant: 'card' })}>
               <Pencil aria-hidden className="size-4" /> Edit {current.name}
-            </Button>
+            </Link>
           )}
-          <Button variant="card" aria-pressed={form === 'location'} onClick={() => setForm(form === 'location' ? null : 'location')}>
+          <Link to="/property/locations/new" className={buttonStyles({ variant: 'card' })}>
             <Plus aria-hidden className="size-4" /> Location
-          </Button>
-          <Button variant="card" aria-pressed={form === 'villa'} onClick={() => setForm(form === 'villa' ? null : 'villa')}>
+          </Link>
+          <Link to={`/property/villas/new${locationId && `?location=${locationId}`}`} className={buttonStyles({ variant: 'card' })}>
             <Plus aria-hidden className="size-4" /> Villa
-          </Button>
+          </Link>
           <Link to="/property/new" className={buttonStyles({ variant: 'accent' })}>
             <Wand2 aria-hidden className="size-4" /> New property
           </Link>
         </div>
       </div>
-      {form === 'location' && <LocationForm save={(input) => property.createLocation(input)} onDone={() => done('Added the location')} onCancel={() => setForm(null)} />}
-      {form === 'edit-location' && current && (
-        <LocationForm initial={current} save={(input) => property.updateLocation(current.id, input)} onDone={() => done(`Saved ${current.name}`)} onCancel={() => setForm(null)} />
-      )}
-      {form === 'villa' && <VillaForm catalog={catalog} locationId={locationId || undefined} save={(input) => property.createVilla(input)} onDone={() => done('Added the villa')} onCancel={() => setForm(null)} />}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {all.map((l) => (
           <StatTile

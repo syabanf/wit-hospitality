@@ -2221,8 +2221,8 @@ const WEB_ENQUIRY_FLOW: GuideFlow = {
     {
       title: 'Reservations answers',
       actor: 'reservation',
-      detail: 'Web enquiries list the new ones first with a count in the sidebar. Mark one contacted with a note after writing back, or close it with a reason; a closed one can be picked up again.',
-      to: '/enquiries',
+      detail: 'Accounts, tab From the website, lists the new ones first with a count in the sidebar. Mark one contacted with a note after writing back, or close it with a reason; a closed one can be picked up again.',
+      to: '/sales/accounts?tab=website',
       system: {
         useCase: 'enquiries.setStatus',
         records: [{ record: 'Enquiry', change: 'New to Contacted or Closed, Closed back to Contacted, with who and the note' }],
@@ -2234,7 +2234,7 @@ const WEB_ENQUIRY_FLOW: GuideFlow = {
       title: 'Convert to booking',
       actor: 'reservation',
       detail: 'Convert opens the new booking form with the guest, dates, villa and note filled in, and the guest on file when the email matches. Saving the booking marks the enquiry converted with a link to it.',
-      to: '/enquiries',
+      to: '/sales/accounts?tab=website',
       system: {
         useCase: 'enquiries.convert',
         records: [{ record: 'Booking', change: 'new, through the usual booking rules' }, { record: 'Enquiry', change: 'to Converted with the booking id' }],
@@ -2242,6 +2242,21 @@ const WEB_ENQUIRY_FLOW: GuideFlow = {
         refusals: [{ code: 'ENQUIRY_INVALID_STATE', when: 'it was converted or closed already' }, { code: 'BOOKING_OVERLAP', when: 'the room is taken for those nights' }, FORBIDDEN],
       },
     },
+  ],
+}
+
+const SALES_FLOW: GuideFlow = {
+  id: 'sales-cycle',
+  title: 'From a lead to a paid group',
+  summary: 'A lead gets an owner, a sales executive visits, a deal moves through the pipeline, Revenue weighs displacement, the client signs and pays, banquet runs the event, Finance settles.',
+  steps: [
+    { title: 'Record the lead', actor: 'sales', detail: 'Company, contact, source and property. The console compares the name, NPWP, email and phone with every account while the form is open.', to: '/sales/accounts/new', system: { useCase: 'sales.run', records: [{ record: 'Account', change: 'new, New; it belongs to the Sales Executive who recorded it, or waits for an owner' }], refusals: [FORBIDDEN] } },
+    { title: 'Assign and qualify', actor: 'sales', detail: 'A Sales Manager gives a lead without an owner to one person. The owner records the potential nights, the event needs and the tier, then activates or closes it.', to: '/sales/accounts', system: { useCase: 'sales.run', records: [{ record: 'Account', change: 'New to Active or Closed, with a tier' }], refusals: [FORBIDDEN] } },
+    { title: 'Visit and report', actor: 'sales', detail: 'A visit starts with a check-in at the client: location, time and a photo. The result needs a next step with a date. Opportunity opens a deal.', to: '/sales/activities', system: { useCase: 'sales.run', records: [{ record: 'Activity', change: 'done, with a follow-up' }, { record: 'Deal', change: 'new, Prospect, when the outcome is Opportunity' }], refusals: [{ code: 'SALES_INVALID_STATE', when: 'the visit has no check-in' }] } },
+    { title: 'Weigh displacement', actor: 'sales', detail: 'The Revenue Manager compares what the group earns with the guests it replaces. A negative net, or a rate under 75% of BAR, needs a written exception from the Director of Sales & Marketing.', to: '/sales/groups', system: { useCase: 'sales.run', records: [{ record: 'Group', change: 'Enquiry to Prospect with a numbered calculation' }], refusals: [{ code: 'SALES_INVALID_STATE', when: 'the proposal goes out before the calculation is accepted' }] } },
+    { title: 'Negotiate, hold and win', actor: 'sales', detail: 'A discount above 10% waits for the Director. A hold carries an option date and ends by itself after it.', to: '/sales/pipeline', system: { useCase: 'sales.run', records: [{ record: 'Deal', change: 'Proposal sent, Negotiation, Tentative, then Won or Lost with a reason' }], refusals: [{ code: 'SALES_INVALID_STATE', when: 'a discount waits for the Director' }] } },
+    { title: 'Confirm the group', actor: 'finance', detail: 'A group turns definite with a signed contract and the first deposit recorded by Finance.', to: '/sales/groups', system: { useCase: 'sales.run', records: [{ record: 'Group', change: 'Tentative to Definite' }], refusals: [{ code: 'SALES_INVALID_STATE', when: 'the contract or the deposit is missing' }] } },
+    { title: 'Run and settle', actor: 'manager', detail: 'Banquet writes the BEO and the client signs it seven days ahead. Reservations fill the rooming list before the cut-off. Finance sends the invoice, and the group closes once it is paid and the feedback is in.', to: '/sales/groups', system: { useCase: 'sales.run', records: [{ record: 'Group', change: 'Definite to Actualized to Closed' }, { record: 'Production', change: 'room nights and revenue for the account' }], refusals: [FORBIDDEN] } },
   ],
 }
 
@@ -2332,7 +2347,7 @@ const FRONT_OFFICE_CONTROLS_FLOW: GuideFlow = {
   ],
 }
 
-export const GUIDE_FLOWS: readonly GuideFlow[] = [BOOKING_FLOW, BOOKING_CHANGE_FLOW, ROOM_TYPE_FLOW, RATE_PLAN_FLOW, AIRBNB_FLOW, REPAIR_FLOW, ROOM_SERVICE_FLOW, APPROVAL_FLOW, BOOKS_FLOW, PAYROLL_FLOW, LEAVE_FLOW, PREVENTIVE_FLOW, HOUSEKEEPING_FLOW, ROOM_ATTENDANT_FLOW, LINEN_FLOW, PETTY_FLOW, ACCESS_FLOW, FOLIO_FLOW, NIGHT_AUDIT_FLOW, GROUP_FLOW, STOCK_FLOW, REVENUE_FLOW, MESSAGING_FLOW, PRECHECKIN_FLOW, STAY_PAGE_FLOW, HOSPITALITY_FLOW, RESTRICTION_FLOW, WALK_FLOW, FOREIGN_FLOW, GUEST_PROFILE_FLOW, LOST_FOUND_FLOW, COMPLAINT_FLOW, INCIDENT_FLOW, SAFE_BOX_FLOW, SHIFT_FLOW, OWNER_FLOW, OWNER_STAY_FLOW, TAX_FLOW, CITY_LEDGER_FLOW, WEB_ENQUIRY_FLOW, FRONT_DESK_SOP_FLOW, VILLA_CHECK_FLOW, UTILITY_FLOW, UPKEEP_FLOW, FRONT_OFFICE_CONTROLS_FLOW]
+export const GUIDE_FLOWS: readonly GuideFlow[] = [BOOKING_FLOW, BOOKING_CHANGE_FLOW, ROOM_TYPE_FLOW, RATE_PLAN_FLOW, AIRBNB_FLOW, REPAIR_FLOW, ROOM_SERVICE_FLOW, APPROVAL_FLOW, BOOKS_FLOW, PAYROLL_FLOW, LEAVE_FLOW, PREVENTIVE_FLOW, HOUSEKEEPING_FLOW, ROOM_ATTENDANT_FLOW, LINEN_FLOW, PETTY_FLOW, ACCESS_FLOW, FOLIO_FLOW, NIGHT_AUDIT_FLOW, GROUP_FLOW, STOCK_FLOW, REVENUE_FLOW, MESSAGING_FLOW, PRECHECKIN_FLOW, STAY_PAGE_FLOW, HOSPITALITY_FLOW, RESTRICTION_FLOW, WALK_FLOW, FOREIGN_FLOW, GUEST_PROFILE_FLOW, LOST_FOUND_FLOW, COMPLAINT_FLOW, INCIDENT_FLOW, SAFE_BOX_FLOW, SHIFT_FLOW, OWNER_FLOW, OWNER_STAY_FLOW, TAX_FLOW, CITY_LEDGER_FLOW, WEB_ENQUIRY_FLOW, SALES_FLOW, FRONT_DESK_SOP_FLOW, VILLA_CHECK_FLOW, UTILITY_FLOW, UPKEEP_FLOW, FRONT_OFFICE_CONTROLS_FLOW]
 
 const RULE = {
   overlap: 'Two stays never share a night on one unit.',
@@ -2348,7 +2363,6 @@ const RULE = {
 
 const CONNECTED: GuideFeature = { title: 'Connected operations', does: 'Booking changes, payments, refunds and job costs create their ledger entries on their own, and each record links to the others.', action: 'view', to: '/finance/transactions' }
 const ATTACHMENTS: GuideFeature = { title: 'Proof attachments', does: 'Upload receipts, invoices and transfer proof as images or PDF, preview them, and show them to approvers.', action: 'create', rules: [RULE.attachments, RULE.proof], to: '/finance/transactions/new' }
-
 
 export const GUIDE: readonly GuideEntry[] = [
   {
@@ -2779,18 +2793,42 @@ export const GUIDE: readonly GuideEntry[] = [
     ],
   },
   {
+    slug: 'sales',
+    title: 'Sales and marketing',
+    module: 'sales',
+    purpose: 'Companies, visits, the pipeline, groups and events, contract rates, campaigns and reviews. What someone may do follows their position in the sales team.',
+    to: '/sales',
+    flows: ['sales-cycle', 'web-enquiry'],
+    features: [
+      { title: 'Executive dashboard', does: 'Occupancy, ADR, RevPAR, revenue against budget, market indices, booking pace and high alerts per property.', action: 'view', rules: ['The General Manager, the Director of Sales & Marketing and the owner read it.'], to: '/sales/executive' },
+      { title: 'Sales dashboard', does: 'Targets, the leaderboard, the weighted forecast, key accounts and alerts.', action: 'view', rules: ['A Sales Executive sees their own records, a Sales Manager the team’s.'], to: '/sales' },
+      { title: 'Accounts and leads', does: 'Every company with its contacts, tier, credit, production and history, plus requests from the website. Dormant and duplicate accounts have their own list.', action: 'edit', rules: ['One owner per account; a hand-over needs a reason.', 'An account goes dormant after 180 days without production.'], to: '/sales/accounts' },
+      { title: 'Activities and follow-ups', does: 'The week’s calls and visits, the call target, the Monday review and overdue next steps.', action: 'create', rules: ['A visit needs a check-in at the client.', 'Every result needs a next step with a date.'], to: '/sales/activities' },
+      { title: 'Pipeline', does: 'Deals by stage as a board or a list, with proposals, lost reasons and win rate.', action: 'edit', rules: ['A group proposal waits for an accepted displacement.', 'A lost deal needs a reason.'], to: '/sales/pipeline' },
+      { title: 'MICE and groups', does: 'Displacement, function spaces, deposits, BEO, rooming list and settlement, each on its own page under the group.', action: 'edit', rules: ['Two groups never hold one space at the same time.'], to: '/sales/groups' },
+      { title: 'Contracts and approvals', does: 'Rates, commitment, two signatures, versions and renewals. Sales approvals lists contracts, discounts, displacement and credit that wait for an answer.', action: 'approve', rules: ['The Director of Sales & Marketing signs before the General Manager.', 'A signed contract changes through an addendum or a renewal.'], to: '/sales/approvals' },
+      { title: 'Campaigns and reputation', does: 'Budget and rate approval, results per channel, leads for sales, review replies and repairs.', action: 'edit', to: '/sales/campaigns' },
+      { title: 'Reports, plans and schedules', does: 'Seven reports with their source and sync time, action plans with evidence, and report schedules.', action: 'view', rules: ['A file with more than 500 rows needs a reason.'], to: '/sales/reports' },
+      { title: 'Sales alerts', does: 'Each alert can be acknowledged, given to someone else, escalated or resolved.', action: 'edit', rules: ['An unanswered alert reaches the manager after three days.'], to: '/sales/alerts' },
+      { title: 'Quotations', does: 'Lines in five groups, a discount, service and PB1, notes and bank accounts on the deal, printed with the property’s template.', action: 'edit', rules: ['A discount above the limit waits for the Director of Sales & Marketing.', 'A sent version keeps its own copy of the document.'], to: '/sales/pipeline' },
+      { title: 'Quotation templates', does: 'Letterhead, logo, colours, tax, terms and bank accounts per property, with a live preview.', action: 'edit', rules: ['Each property has one default template.', 'A template that an open deal uses stays.'], to: '/sales/templates' },
+      { title: 'Sales administration', does: 'The sales team, permissions per position, master data, targets and budget, a sheet import and the audit trail.', action: 'edit', rules: ['Nobody changes their own permissions.', 'The audit trail also keeps refused attempts.'], to: '/sales/team' },
+      { title: 'Integration center', does: 'Runs of the eight connectors with their errors, a retry, a mock sync and the account mapping.', action: 'edit', rules: ['Every run is a simulation until a system is connected.'], to: '/sales/integrations' },
+    ],
+  },
+  {
     slug: 'website',
     title: 'Public site and web enquiries',
     module: 'booking',
     purpose: 'The guest-facing site for the villas at /stay, built from the console’s own property, prices and free rooms, and the requests to book it sends to reservations.',
-    to: '/enquiries',
+    to: '/sales/accounts?tab=website',
     flows: ['web-enquiry'],
     features: [
       { title: 'Public site', does: 'A company home page with who we are, figures counted from the console, every villa, services for guests and owners, a day of room service lines, how we work with owners and contact; a page per villa with room types, two weeks of prices, stay notes and a free-room check; and a search across villas. No sign-in.', action: 'view', rules: ['Only property, prices, stay rules, free room counts and quotes leave the console; never guest names, bookings or money records.', 'Quotes match the booking quote for a direct stay on the same unit and dates, with service and PB1 as the tax settings say.'], to: '/stay' },
       { title: 'About page', does: 'The company profile: the story, services for guests and owners, the team as roles with head counts from HR (no names), and each location with its villas.', action: 'view', rules: ['Only positions and head counts leave HR; never names, pay or contact details.'], to: '/stay/about' },
       { title: 'Request to book', does: 'A form on the villa page and its own page that files a web enquiry and thanks the guest with a reference. A villa owner can pick the owner topic and send a note about their villa with no dates.', action: 'view', rules: ['No room is held until the team books it.', 'An owner enquiry never converts into a booking.'], to: '/stay/enquire' },
-      { title: 'Web enquiries', does: 'New, contacted, converted and closed enquiries for the villas in scope, with WhatsApp and email links and a count of new ones in the sidebar.', action: 'view', to: '/enquiries' },
-      { title: 'Convert to booking', does: 'Opens the new booking form prefilled from the enquiry; saving links the booking back.', action: 'create', rules: ['Closing needs a reason.', 'A converted enquiry stays converted.'], to: '/enquiries' },
+      { title: 'Website enquiries', does: 'New, contacted, converted and closed enquiries for the villas in scope, with WhatsApp and email links and a count of new ones in the sidebar.', action: 'view', to: '/sales/accounts?tab=website' },
+      { title: 'Convert to booking', does: 'Opens the new booking form prefilled from the enquiry; saving links the booking back.', action: 'create', rules: ['Closing needs a reason.', 'A converted enquiry stays converted.'], to: '/sales/accounts?tab=website' },
     ],
   },
   {
@@ -2811,6 +2849,15 @@ export const GUIDE: readonly GuideEntry[] = [
 export const guideEntry = (slug: string) => GUIDE.find((e) => e.slug === slug)
 export const guideFlow = (id: string) => GUIDE_FLOWS.find((f) => f.id === id)
 
+/** The guide for a console page: the module whose own or feature address matches most of the path. */
+export function guideFor(pathname: string) {
+  const path = (to: string) => to.split('?')[0]!
+  const match = (to: string) => (path(to) === pathname || pathname.startsWith(`${path(to)}/`) ? path(to).length : 0)
+  const score = (e: GuideEntry) => Math.max(...[e.to, ...e.features.flatMap((f) => (f.to ? [f.to] : []))].map(match))
+  const best = GUIDE.reduce((a, b) => (score(b) > score(a) ? b : a))
+  return score(best) > 0 ? best : undefined
+}
+
 /** Roles the default matrix lets take the action in the module. */
 export const rolesFor = (module: Module, action: Action) => ROLES.filter((r) => can(DEFAULT_PERMISSIONS, r, module, action))
 
@@ -2829,7 +2876,7 @@ export interface GuideConnection {
 }
 
 export const GUIDE_CONNECTIONS: readonly GuideConnection[] = [
-  { from: 'website', to: 'booking', carries: 'Web enquiries that reservations converts into bookings; the site reads free rooms and prices back.', flows: ['web-enquiry'] },
+  { from: 'website', to: 'booking', carries: 'Website enquiries that reservations converts into bookings; the site reads free rooms and prices back.', flows: ['web-enquiry'] },
   { from: 'booking', to: 'city-ledger', carries: 'Stays booked to a company or agent, and the transfers the desk makes at check-out.', flows: ['city-ledger'] },
   { from: 'city-ledger', to: 'accounting', carries: 'Transfers move the bill from 1200 to 1210; agent commission, payments and write-offs pay 1210 down.', flows: ['city-ledger'] },
   { from: 'villa-owners', to: 'accounting', carries: 'Each closed owner statement writes its close journal; the payout clears Payable to villa owners.', flows: ['owner-statement'] },

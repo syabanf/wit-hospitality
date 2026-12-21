@@ -8,12 +8,15 @@ import { cn } from '@/lib/cn'
 import { fullDay } from '@/lib/dates'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill, Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
 import { Input, Select } from '../../ui/Field'
 import { fieldErrors } from '../../ui/fieldErrors'
 import { Field } from '../../ui/Form'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { Switch } from '../../ui/Switch'
@@ -32,7 +35,7 @@ export function AssignmentsTab() {
   const [busy, setBusy] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
-  const [panel, setPanel] = useState<'add' | 'settings' | null>(null)
+  const { sub, back } = useSubPage('/housekeeping')
 
   async function act(key: string, run: () => Promise<string>) {
     setBusy(key)
@@ -78,6 +81,17 @@ export function AssignmentsTab() {
     if (t && accepts(column)) void assign(t, column)
   }
 
+  const done = () => {
+    data.reload()
+    back()
+  }
+  const form =
+    !d.canSupervise ? null
+    : sub === 'new-task' ? <AddTaskForm date={date} units={d.catalog.units.filter((u) => u.status !== 'inactive')} attendants={d.attendants} onDone={done} />
+    : sub === 'settings' ? <SettingsForm initial={d.settings} onDone={done} />
+    : null
+  if (form) return <><PageBar fallback="/housekeeping?tab=assign" label="Room attendants" />{form}</>
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -93,18 +107,15 @@ export function AssignmentsTab() {
             <Button variant="accent" loading={busy === 'auto'} onClick={() => void act('auto', async () => `Assigned ${(await housekeeping.autoAssign(date)).length} tasks`)}>
               <Wand2 aria-hidden className="size-4" /> Auto-assign
             </Button>
-            <Button variant="card" aria-pressed={panel === 'add'} onClick={() => setPanel(panel === 'add' ? null : 'add')}>
+            <Link to="/housekeeping/new-task?tab=assign" className={buttonStyles({ variant: 'card' })}>
               <Plus aria-hidden className="size-4" /> Task
-            </Button>
-            <Button variant="card" aria-pressed={panel === 'settings'} onClick={() => setPanel(panel === 'settings' ? null : 'settings')}>
+            </Link>
+            <Link to="/housekeeping/settings?tab=assign" className={buttonStyles({ variant: 'card' })}>
               <Settings2 aria-hidden className="size-4" /> Quota and standards
-            </Button>
+            </Link>
           </div>
         )}
       </div>
-
-      {panel === 'add' && <AddTaskForm date={date} units={d.catalog.units.filter((u) => u.status !== 'inactive')} attendants={d.attendants} onDone={() => (setPanel(null), data.reload())} />}
-      {panel === 'settings' && <SettingsForm initial={d.settings} onDone={() => (setPanel(null), data.reload())} />}
 
       <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Tasks" value={d.tasks.filter((t) => t.status !== 'cancelled').length} hint={`${d.tasks.filter((t) => t.status === 'done').length} done`} />
@@ -342,7 +353,7 @@ function SettingsForm({ initial, onDone }: { initial: HousekeepingSettings; onDo
         {TASK_TYPES.map((type) => (
           <div key={type} className="rounded-xl bg-raised p-3">
             <p className="mb-2 text-sm font-semibold">{TASK_TYPE_LABEL[type]}</p>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <Field label="Credits" error={errors[`standards.${type}.credits`]}>
                 <Input className="h-10" type="number" min={0.25} step={0.25} value={form.standards[type].credits} onChange={(e) => setStandard(type, 'credits', Number(e.target.value))} />
               </Field>

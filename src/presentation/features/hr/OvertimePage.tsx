@@ -1,18 +1,22 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Plus, Search } from 'lucide-react'
 import { REQUEST_STATUS_LABEL, REQUEST_STATUSES, type RequestStatus } from '@/domain/hr'
 import { shortDay } from '@/lib/dates'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { DateRangeFilter } from '../../ui/DateRangeFilter'
 import { Input, Select } from '../../ui/Field'
 import { Field } from '../../ui/Form'
 import { fieldErrors } from '../../ui/fieldErrors'
 import { ListTable } from '../../ui/ListTable'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { TableToolbar } from '../../ui/TableToolbar'
@@ -31,7 +35,7 @@ export default function OvertimePage() {
   const data = useResource('hr.overtime', () => hr.overtime())
   const { values, set, clear, active } = useFilters(['status', 'employee', 'villa', 'q', 'from', 'to'] as const)
   const status = (CHIPS.find((c) => c === values.status) ?? 'all') as StatusFilter
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/hr/overtime')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
 
@@ -43,7 +47,7 @@ export default function OvertimePage() {
     try {
       const o = await hr.requestOvertime({ employeeId: String(f.get('employee') ?? ''), date: String(f.get('date') ?? ''), hours: Number(f.get('hours')), villaId: String(f.get('villa') ?? ''), reason: String(f.get('reason') ?? '') })
       toast({ title: `Requested ${o.number}`, description: `${o.hours} hours on ${shortDay(o.date)}` })
-      setAdding(false)
+      back()
       data.reload()
     } catch (error) {
       setErrors(fieldErrors(error))
@@ -60,17 +64,10 @@ export default function OvertimePage() {
   const approvedMonth = d.rows.filter((r) => r.status === 'approved' && r.date.startsWith(month))
   const approver = can('hr', 'approve')
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">Extra hours in half-hour steps, charged to the villa they were worked at. Approved hours are paid at the rate in the payroll settings.</p>
-        {can('hr', 'create') && (
-          <Button variant="accent" aria-pressed={adding} onClick={() => setAdding((v) => !v)}>
-            <Plus aria-hidden className="size-4" /> Request overtime
-          </Button>
-        )}
-      </div>
-      {adding && (
+  if (sub === 'new')
+    return (
+      <>
+        <PageBar fallback="/hr/overtime" label="Overtime" />
         <Card as="div" aria-label="Request overtime">
           <form onSubmit={(e) => void add(e)} className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
             <Field label="Employee" htmlFor="ot-emp" error={errors.employeeId} className="col-span-2">
@@ -92,13 +89,25 @@ export default function OvertimePage() {
               <Button type="submit" variant="accent" loading={saving}>
                 Submit
               </Button>
-              <Button variant="soft" onClick={() => setAdding(false)}>
+              <Button variant="soft" onClick={back}>
                 Cancel
               </Button>
             </div>
           </form>
         </Card>
-      )}
+      </>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-xl text-sm text-muted">Extra hours in half-hour steps, charged to the villa they were worked at. Approved hours are paid at the rate in the payroll settings.</p>
+        {can('hr', 'create') && (
+          <Link to="/hr/overtime/new" className={buttonStyles({ variant: 'accent' })}>
+            <Plus aria-hidden className="size-4" /> Request overtime
+          </Link>
+        )}
+      </div>
       <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Pending" value={d.rows.filter((r) => r.status === 'pending').length} active={status === 'pending'} onClick={() => set({ status: status === 'pending' ? '' : 'pending' })} />
         <StatTile label="Approved this month" value={`${approvedMonth.reduce((s, r) => s + r.hours, 0)} h`} hint={`${approvedMonth.length} requests`} active={status === 'approved'} onClick={() => set({ status: status === 'approved' ? '' : 'approved' })} />

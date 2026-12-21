@@ -54,6 +54,7 @@ import { createHousekeepingAdapter } from './housekeeping'
 import { createOwnerAdapter } from './owners'
 import { createCityLedger } from './cityLedger'
 import { createSiteAdapter } from './enquiries'
+import { createSalesAdapter } from '../salesAdapter'
 import { createSelfServicePort } from './selfService'
 import { checkLeaveBalance, leaveBalances } from '@/domain/selfService'
 
@@ -63,7 +64,10 @@ import { checkLeaveBalance, leaveBalances } from '@/domain/selfService'
  */
 /** Where the demo keeps its changes for the day; the seed is rebuilt on a new day or a new seed version. */
 export const DEMO_STORAGE_KEY = 'wit-demo-state'
-const SEED_VERSION = 30
+const SEED_VERSION = 35
+/** Wrong passwords in a row before a login locks. */
+const MAX_SIGN_INS = 3
+const failedSignIns = new Map<string, number>()
 /** Uploaded files kept in the saved state, in characters of data URL; past this they keep their name only. */
 const STORED_FILE_BUDGET = 3_000_000
 
@@ -1039,6 +1043,7 @@ export function createMockPorts(clock: Clock, latency = 240, store: Store | null
     logBook: frontOffice.logBook,
     site: web.site,
     enquiries: web.enquiries,
+    sales: createSalesAdapter({ read: () => s.sales, write: (next) => void (s.sales = next), later, today, now: clockNow, world: async () => ({ user: user(), permissions: s.permissions, villas: s.villas }), log }),
     villaOps: createVillaOpsPort({
       s,
       later,
@@ -2526,10 +2531,20 @@ export function createMockPorts(clock: Clock, latency = 240, store: Store | null
         later(() => {
           const u = s.users.find((x) => x.email.toLowerCase() === input.email.trim().toLowerCase())
           if (!u || s.passwords[u.id] !== input.password) {
-            if (u) log('denied', 'session', u.id, `Failed sign-in for ${u.email}`, null, null, u)
+            if (u) {
+              log('denied', 'session', u.id, `Failed sign-in for ${u.email}`, null, null, u)
+              const tries = (failedSignIns.get(u.id) ?? 0) + 1
+              failedSignIns.set(u.id, tries)
+              if (tries >= MAX_SIGN_INS && u.status === 'active') {
+                u.status = 'locked'
+                log('status', 'user', u.id, `Locked ${u.email} after ${MAX_SIGN_INS} failed sign-ins`, { status: 'active' }, { status: 'locked' }, u)
+              }
+            }
             throw new RuleError('INVALID_CREDENTIALS', 'That email and password do not match.')
           }
           if (u.status === 'inactive') throw new RuleError('USER_INACTIVE', 'This login is deactivated. Ask the administrator.')
+          if (u.status === 'locked') throw new RuleError('USER_LOCKED', `Locked after ${MAX_SIGN_INS} failed sign-ins. Ask the administrator to unlock it.`)
+          failedSignIns.delete(u.id)
           s.sessionUserId = u.id
           u.lastLoginOn = today()
           log('login', 'session', u.id, `${u.name} signed in`)

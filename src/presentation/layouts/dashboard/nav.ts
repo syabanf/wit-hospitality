@@ -10,12 +10,14 @@ import { ClipboardCheck as CheckInIcon, MessagesSquare } from 'lucide-react'
 import { CalendarRange, LayoutGrid } from 'lucide-react'
 import { Gauge } from 'lucide-react'
 import { FileSpreadsheet, Handshake } from 'lucide-react'
-import { Inbox, Landmark } from 'lucide-react'
+import { Landmark } from 'lucide-react'
 import { AlarmClock, KeySquare } from 'lucide-react'
 import { BriefcaseBusiness, FileBarChart2, LayoutDashboard, Send } from 'lucide-react'
+import { Contact, Import, LayoutTemplate, Radar, Star, SquareKanban, UserCog } from 'lucide-react'
 import type { Module } from '@/domain/access'
+import type { Position } from '@/domain/sales/model'
 
-export type NavCount = 'arrivals' | 'pending' | 'requests' | 'orders' | 'hr' | 'maintenance' | 'foreign' | 'enquiries' | 'incidents'
+export type NavCount = 'arrivals' | 'pending' | 'requests' | 'orders' | 'hr' | 'maintenance' | 'foreign' | 'enquiries' | 'incidents' | 'salesAlerts'
 
 export interface NavItem {
   to: string
@@ -28,6 +30,10 @@ export interface NavItem {
   countLabel?: string
   /** Shown only when the user's scope holds a hotel or mixed property. */
   hotelOnly?: boolean
+  /** A second module that opens the page too: the front desk reads website enquiries without sales access. */
+  orModule?: Module
+  /** Shown only to these positions in the sales team. */
+  positions?: readonly Position[]
 }
 
 export interface NavSection {
@@ -74,7 +80,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     flat: true,
     items: [
       { to: '/', label: 'Dashboard', icon: House, module: 'dashboard' },
-      { to: '/guide', label: 'Guide', icon: BookOpen, module: 'dashboard' },
+      { to: '/guide', label: 'How to use', icon: BookOpen, module: 'dashboard' },
     ],
   },
   {
@@ -85,7 +91,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { to: '/calendar', label: 'Calendar', icon: CalendarDays, module: 'booking' },
       { to: '/bookings', label: 'Bookings', icon: BedDouble, module: 'booking', count: 'arrivals', countLabel: 'arriving today' },
       { to: '/rooms', label: 'Room rack', icon: DoorOpen, module: 'booking', hotelOnly: true },
-      { to: '/enquiries', label: 'Web enquiries', icon: Inbox, module: 'booking', count: 'enquiries', countLabel: 'new from the website' },
       { to: '/checkins', label: 'Online check-in', icon: CheckInIcon, module: 'booking' },
       { to: '/wake-up-calls', label: 'Wake-up calls', icon: AlarmClock, module: 'booking' },
       { to: '/keys', label: 'Key log', icon: KeySquare, module: 'booking' },
@@ -116,6 +121,66 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { to: '/services/orders', label: 'Room service orders', icon: UtensilsCrossed, module: 'services', count: 'orders', countLabel: 'new or late orders' },
       { to: '/services', label: 'Requests', icon: ConciergeBell, module: 'services', count: 'requests', countLabel: 'open requests' },
       { to: '/services/catalog', label: 'Service menu', icon: BookOpen, module: 'services' },
+    ],
+  },
+  {
+    label: 'Sales workspace',
+    heading: 'Sales CRM',
+    icon: Radar,
+    items: [
+      { to: '/sales/executive', label: 'Executive dashboard', icon: Gauge, module: 'sales', positions: ['gm', 'dosm', 'owner', 'admin'] },
+      { to: '/sales', label: 'Sales dashboard', icon: LayoutDashboard, module: 'sales' },
+    ],
+  },
+  {
+    label: 'Sales',
+    heading: 'Sales CRM',
+    icon: Handshake,
+    items: [
+      { to: '/sales/accounts', label: 'Accounts and leads', icon: Contact, module: 'sales', orModule: 'booking', count: 'enquiries', countLabel: 'new from the website' },
+      { to: '/sales/accounts/dormant', label: 'Dormant accounts', icon: Hourglass, module: 'sales' },
+      { to: '/sales/activities', label: 'Activities', icon: CalendarCheck, module: 'sales' },
+      { to: '/sales/follow-ups', label: 'Follow-ups', icon: ListChecks, module: 'sales' },
+      { to: '/sales/pipeline', label: 'Pipeline', icon: SquareKanban, module: 'sales' },
+      { to: '/sales/groups', label: 'MICE and groups', icon: UsersRound, module: 'sales' },
+      { to: '/sales/diary', label: 'Function diary', icon: CalendarRange, module: 'sales' },
+      { to: '/sales/contracts', label: 'Contracts', icon: FilePen, module: 'sales' },
+      { to: '/sales/approvals', label: 'Sales approvals', icon: ShieldCheck, module: 'sales' },
+    ],
+  },
+  {
+    label: 'Marketing',
+    heading: 'Sales CRM',
+    icon: Megaphone,
+    items: [
+      { to: '/sales/campaigns', label: 'Campaigns', icon: Megaphone, module: 'sales' },
+      { to: '/sales/reviews', label: 'Reputation', icon: Star, module: 'sales' },
+    ],
+  },
+  {
+    label: 'Management',
+    heading: 'Sales CRM',
+    icon: FileBarChart,
+    items: [
+      { to: '/sales/reports', label: 'Sales reports', icon: FileBarChart, module: 'sales' },
+      { to: '/sales/action-plans', label: 'Action plans', icon: ClipboardCheck, module: 'sales' },
+      { to: '/sales/schedules', label: 'Report schedules', icon: CalendarClock, module: 'sales', positions: ['gm', 'dosm', 'admin'] },
+      { to: '/sales/alerts', label: 'Sales alerts', icon: ShieldAlert, module: 'sales', count: 'salesAlerts', countLabel: 'not answered yet' },
+    ],
+  },
+  {
+    label: 'Administration',
+    heading: 'Sales CRM',
+    icon: UserCog,
+    items: [
+      { to: '/sales/team', label: 'Sales team', icon: UserCog, module: 'sales', positions: ['gm', 'dosm', 'sales_manager', 'admin'] },
+      { to: '/sales/permissions', label: 'Sales permissions', icon: LockKeyhole, module: 'sales', positions: ['gm', 'dosm', 'admin'] },
+      { to: '/sales/settings', label: 'Sales master data', icon: SlidersHorizontal, module: 'sales', positions: ['gm', 'dosm', 'banquet', 'revenue', 'admin'] },
+      { to: '/sales/templates', label: 'Quotation templates', icon: LayoutTemplate, module: 'sales', positions: ['gm', 'dosm', 'sales_manager', 'sales_executive', 'admin'] },
+      { to: '/sales/targets', label: 'Targets and budget', icon: Target, module: 'sales', positions: ['gm', 'dosm', 'sales_manager', 'finance', 'admin'] },
+      { to: '/sales/import', label: 'Import a sheet', icon: Import, module: 'sales', positions: ['admin'] },
+      { to: '/sales/audit', label: 'Sales audit trail', icon: ScrollText, module: 'sales', positions: ['gm', 'dosm', 'admin'] },
+      { to: '/sales/integrations', label: 'Integration center', icon: ArrowLeftRight, module: 'sales', positions: ['gm', 'dosm', 'revenue', 'finance', 'admin'] },
     ],
   },
   {
@@ -279,6 +344,72 @@ const DETAIL_LABEL: Record<string, string> = {
   '/payroll/settings': 'Payroll settings',
   '/messages/settings': 'Templates',
   '/accounting/manual/new': 'New manual journal',
+  '/sales/accounts/new': 'New lead',
+  '/sales/contracts/new': 'New contract',
+  '/sales/action-plans/new': 'New action plan',
+  '/sales/activities/new': 'Plan an activity',
+  '/sales/campaigns/new': 'New campaign',
+  '/sales/groups/new': 'New group enquiry',
+  '/sales/pipeline/new': 'New deal',
+  '/sales/reviews/new': 'Record a review',
+  '/sales/schedules/new': 'New schedule',
+  '/sales/team/new': 'Add a person',
+  '/sales/templates/new': 'New template',
+  '/incidents/new': 'Log an incident',
+  '/complaints/new': 'Log a complaint',
+  '/lost-found/new': 'Log a find',
+  '/safe-boxes/new': 'Add a box',
+  '/guests/new': 'New guest',
+  '/services/new': 'New request',
+  '/services/catalog/new': 'New menu item',
+  '/services/catalog/partners/new': 'New partner',
+  '/hr/loans/new': 'New loan',
+  '/hr/leave/new': 'New leave request',
+  '/hr/overtime/new': 'New overtime',
+  '/hr/attendance/new': 'Record attendance',
+  '/hr/kpi/new': 'New review',
+  '/hr/announcements/new': 'New notice',
+  '/maintenance/assets/new': 'New asset',
+  '/maintenance/vendors/new': 'New vendor',
+  '/maintenance/preventive/new': 'New plan',
+  '/maintenance/utilities/meters/new': 'New meter',
+  '/stock/items/new': 'New stock item',
+  '/villa-owners/owners/new': 'New owner',
+  '/villa-owners/contracts/new': 'New contract',
+  '/city-ledger/new': 'New account',
+  '/finance/accounts/new': 'New account',
+  '/finance/categories/new': 'New category',
+  '/accounting/transaction-codes/new': 'New code',
+  '/access/users/new': 'New login',
+  '/property/restrictions/new': 'New restriction',
+  '/property/locations/new': 'New location',
+  '/property/villas/new': 'New villa',
+  '/property/room-types/new': 'New room type',
+  '/property/units/new': 'New unit',
+  '/airbnb/accounts/new': 'New Airbnb account',
+  '/airbnb/listings/new': 'New listing',
+  '/master/locations/new': 'New location',
+  '/master/villas/new': 'New villa',
+  '/master/room-types/new': 'New room type',
+  '/master/units/new': 'New unit',
+  '/master/airbnb-accounts/new': 'New Airbnb account',
+  '/master/listings/new': 'New listing',
+  '/master/cash-accounts/new': 'New cash account',
+  '/master/categories/new': 'New category',
+  '/master/approval-rules/new': 'New approval rule',
+  '/maintenance/preventive/template': 'Plans from a template',
+  '/maintenance/utilities/reading': 'Record a reading',
+  '/housekeeping/new-task': 'New task',
+  '/housekeeping/settings': 'Quota and standards',
+  '/housekeeping/send': 'Send to laundry',
+  '/housekeeping/return': 'Laundry return',
+  '/housekeeping/discard': 'Discard linen',
+  '/housekeeping/par': 'Linen par',
+  '/stock/receive': 'Receive stock',
+  '/stock/issue': 'Issue stock',
+  '/stock/transfer': 'Transfer stock',
+  '/stock/write_off': 'Write off stock',
+  '/stock/count': 'Count stock',
 }
 
 /** Section, page and the detail label below it (a record, a form), for the header breadcrumb. */

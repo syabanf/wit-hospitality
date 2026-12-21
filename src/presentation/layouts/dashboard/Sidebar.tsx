@@ -196,11 +196,12 @@ function NavGroup({ section, open, onToggle, counts, onNavigate }: { section: Na
 export function SidebarContent({ collapsed, counts, profile, onNavigate, onClose }: SidebarProps) {
   const navigate = useNavigate()
   const toast = useToast()
-  const { access, desk } = useServices()
+  const { access, desk, sales } = useServices()
   const { can } = useAccess()
   const { pathname } = useLocation()
   const hasHotel = useResource('desk.hasHotel', () => desk.hasHotel()).data ?? false
-  const visible = (sections: readonly NavSection[]) => sections.map((s) => ({ ...s, items: s.items.filter((item) => can(item.module, 'view') && (!item.hotelOnly || hasHotel)) })).filter((s) => s.items.length > 0)
+  const position = useResource('sales.position', () => sales.position()).data ?? null
+  const visible = (sections: readonly NavSection[]) => sections.map((s) => ({ ...s, items: s.items.filter((item) => (can(item.module, 'view') || (item.orModule !== undefined && can(item.orModule, 'view'))) && (!item.hotelOnly || hasHotel) && (!item.positions || (position !== null && item.positions.includes(position)))) })).filter((s) => s.items.length > 0)
   const areas: Record<NavArea, NavSection[]> = { backoffice: visible(NAV_SECTIONS), employee: visible([EMPLOYEE_SECTION]) }
   // The tabs show only when both areas hold a menu; without a back office the employee area stands alone.
   const bothAreas = areas.backoffice.length > 0 && areas.employee.length > 0

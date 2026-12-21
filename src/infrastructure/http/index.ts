@@ -1,8 +1,10 @@
 import type { Clock, Ports } from '@/application/ports'
+import type { Permissions } from '@/domain/access'
 import type { Booking } from '@/domain/booking'
 import type { Guest } from '@/domain/guest'
 import { wizardRoomSetup, wizardTypes, type Unit } from '@/domain/property'
 import { createHttpClient } from './client'
+import { createBrowserSales, withoutSales, withSales } from './sales'
 
 const BOOKING_ACTION = { confirmed: 'confirm', checked_in: 'check-in', checked_out: 'check-out', cancelled: 'cancel', no_show: 'no-show' } as const
 const TRANSACTION_ACTION = { submitted: 'submit', approved: 'approve', rejected: 'reject', posted: 'post' } as const
@@ -17,7 +19,7 @@ const PAYROLL_ACTION = { draft: 'reopen', calculated: 'calculate', approved: 'ap
 export function createHttpPorts(baseUrl: string, clock: Clock): Ports {
   const http = createHttpClient(baseUrl)
   const api = baseUrl.replace(/\/$/, '')
-  return {
+  const ports: Omit<Ports, 'sales'> = {
     clock,
     property: {
       locations: () => http.get('locations'),
@@ -364,8 +366,8 @@ export function createHttpPorts(baseUrl: string, clock: Clock): Ports {
       createUser: (input) => http.post('users', input),
       updateUser: (id, input) => http.patch(`users/${id}`, input),
       setUserActive: (id, active) => http.patch(`users/${id}`, { status: active ? 'active' : 'inactive' }),
-      permissions: () => http.get('permissions'),
-      savePermissions: (role, perms) => http.put(`permissions/${role}`, perms),
+      permissions: async () => withSales(await http.get<Permissions>('permissions')),
+      savePermissions: (role, perms) => http.put(`permissions/${role}`, withoutSales(perms)),
       audit: () => http.get('audit'),
     },
     account: {
@@ -511,4 +513,5 @@ export function createHttpPorts(baseUrl: string, clock: Clock): Ports {
       recordUpkeep: (workOrderId, input) => http.put(`work-orders/${workOrderId}/upkeep`, input),
     },
   }
+  return { ...ports, sales: createBrowserSales(ports, clock) }
 }

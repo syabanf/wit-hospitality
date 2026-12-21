@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Plus } from 'lucide-react'
 import { INCIDENT_KIND_LABEL, INCIDENT_KINDS, INCIDENT_STATUS_LABEL, INCIDENT_STATUSES, SEVERITY_LABEL, type IncidentStatus } from '@/domain/relations'
@@ -7,10 +6,12 @@ import { money } from '@/lib/format'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { Input, Select } from '../../ui/Field'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { TableToolbar } from '../../ui/TableToolbar'
 import { IncidentForm } from './IncidentForm'
@@ -25,7 +26,7 @@ export default function IncidentsPage() {
   const navigate = useNavigate()
   const data = useResource('incidents.list', () => incidents.list())
   const [params, setParams] = useSearchParams()
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/incidents')
   const chip = (params.get('status') ?? 'active') as Chip
   const query = params.get('q') ?? ''
   const kind = params.get('kind') ?? ''
@@ -47,21 +48,26 @@ export default function IncidentsPage() {
     { value: 'all' as const, label: 'All', count: all.length },
   ]
 
+  if (sub === 'new' && can('guest', 'create'))
+    return (
+      <>
+        <PageBar fallback="/incidents" label="Incidents" />
+        <Card as="div" aria-label="Log an incident">
+          <IncidentForm catalog={catalog} stays={stays} today={today} onCancel={back} onDone={(i) => navigate(`/incidents/${i.id}`)} />
+        </Card>
+      </>
+    )
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted">Anything that happened at a property that is not a guest's complaint. A manager signs each one off; damage a guest caused goes on their folio.</p>
         {can('guest', 'create') && (
-          <Button variant="accent" aria-pressed={adding} onClick={() => setAdding((v) => !v)}>
+          <Link to="/incidents/new" className={buttonStyles({ variant: 'accent' })}>
             <Plus aria-hidden className="size-4" /> Log an incident
-          </Button>
+          </Link>
         )}
       </div>
-      {adding && (
-        <Card as="div" aria-label="Log an incident">
-          <IncidentForm catalog={catalog} stays={stays} today={today} onCancel={() => setAdding(false)} onDone={(i) => navigate(`/incidents/${i.id}`)} />
-        </Card>
-      )}
       <Card className="p-0">
         <TableToolbar
           chips={chips}

@@ -6,11 +6,13 @@ import { shortDay } from '@/lib/dates'
 import { money, plural } from '@/lib/format'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Avatar } from '../../ui/Avatar'
 import { Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
+import { PageBar } from '../../ui/PageBar'
 import { TableToolbar } from '../../ui/TableToolbar'
 import { Input, Select } from '../../ui/Field'
 import { fieldErrors } from '../../ui/fieldErrors'
@@ -49,7 +51,7 @@ export default function GuestsPage() {
     setParams(search, { replace: true })
   }
   const clear = () => update(Object.fromEntries(KEYS.map((k) => [k, ''])))
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/guests')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
 
@@ -70,7 +72,7 @@ export default function GuestsPage() {
     try {
       const g = await guest.create(input)
       toast({ title: `Added ${g.name}`, description: 'Fill in the passport and entry details on the profile before check-in.' })
-      setAdding(false)
+      back()
       data.reload()
     } catch (error) {
       setErrors(fieldErrors(error))
@@ -94,20 +96,10 @@ export default function GuestsPage() {
   const nationalities = [...new Set(all.map((g) => g.nationality))].map((c) => ({ value: c, label: countryName(c) })).sort((a, b) => a.label.localeCompare(b.label))
   const duplicates = data.data.duplicates
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">Everyone who has stayed or is booked to stay. A guest profile is created with the first booking.</p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="card" aria-pressed={adding} onClick={() => setAdding((v) => !v)}>
-            <UserRoundPlus aria-hidden className="size-4" /> New guest
-          </Button>
-          <Link to="/bookings/new" className={buttonStyles({ variant: 'accent' })}>
-            <Plus aria-hidden className="size-4" /> New booking
-          </Link>
-        </div>
-      </div>
-      {adding && (
+  if (sub === 'new')
+    return (
+      <>
+        <PageBar fallback="/guests" label="Guests" />
         <Card as="div" aria-label="New guest">
           <form onSubmit={(e) => void add(e)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Full name" htmlFor="ng-name" error={errors.name}>
@@ -136,13 +128,28 @@ export default function GuestsPage() {
               <Button type="submit" variant="accent" loading={saving}>
                 Add guest
               </Button>
-              <Button variant="soft" onClick={() => setAdding(false)}>
+              <Button variant="soft" onClick={back}>
                 Cancel
               </Button>
             </div>
           </form>
         </Card>
-      )}
+      </>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-xl text-sm text-muted">Everyone who has stayed or is booked to stay. A guest profile is created with the first booking.</p>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/guests/new" className={buttonStyles({ variant: 'card' })}>
+            <UserRoundPlus aria-hidden className="size-4" /> New guest
+          </Link>
+          <Link to="/bookings/new" className={buttonStyles({ variant: 'accent' })}>
+            <Plus aria-hidden className="size-4" /> New booking
+          </Link>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Guests" value={all.length} onClick={clear} />
         <StatTile label="In house now" value={all.filter((g) => g.inHouse).length} to="/bookings?status=checked_in" />

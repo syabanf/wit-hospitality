@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { PackageCheck, Shirt, Trash2, Truck } from 'lucide-react'
 import type { Attachment } from '@/domain/attachment'
 import { TRANSACTION_STATUS_LABEL } from '@/domain/finance'
@@ -9,13 +9,16 @@ import { shortDay } from '@/lib/dates'
 import { money, percent } from '@/lib/format'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill, Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
 import { DataTable } from '../../ui/DataTable'
 import { Input, Select } from '../../ui/Field'
 import { fieldErrors } from '../../ui/fieldErrors'
 import { Field } from '../../ui/Form'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { useToast } from '../../ui/useToast'
@@ -23,28 +26,36 @@ import { AttachmentPicker } from '../shared/Attachments'
 import { TRANSACTION_TONE } from '../shared/tones'
 import { LAUNDRY_TONE } from './tones'
 
-type Panel = { kind: 'send' | 'discard' } | { kind: 'return'; batchId: string } | { kind: 'par'; groupId: string } | null
-
 /** Linen per villa by where it is, the par per room type, and laundry batches out and back. */
 export function LinenTab() {
   const { housekeeping, clock } = useServices()
   const data = useResource('housekeeping.linen', () => housekeeping.linen())
   const [villaId, setVillaId] = useState('')
-  const [panel, setPanel] = useState<Panel>(null)
+  const { sub, back } = useSubPage('/housekeeping')
+  const [params] = useSearchParams()
 
   if (data.status === 'error' && !data.data) return <ErrorState error={data.error} onRetry={data.reload} />
   if (!data.data) return <CardSkeleton lines={8} />
   const d = data.data
   const villas = d.villas.filter((v) => v.levels.length > 0 && (!villaId || v.villa.id === villaId))
   const done = () => {
-    setPanel(null)
     data.reload()
+    back()
   }
-  const toggle = (next: Exclude<Panel, null>) => setPanel(JSON.stringify(panel) === JSON.stringify(next) ? null : next)
   const out = d.batches.filter((b) => b.status === 'out')
-  const returning = panel?.kind === 'return' ? d.batches.find((b) => b.id === panel.batchId) : undefined
-  const editing = panel?.kind === 'par' ? d.pars.find((p) => p.group.id === panel.groupId) : undefined
   const formVilla = villaId || villas[0]?.villa.id || ''
+
+  const stocked = d.villas.filter((v) => v.levels.length > 0).map((v) => v.villa)
+  const batch = d.batches.find((b) => b.id === params.get('batch') && b.status === 'out')
+  const row = d.pars.find((p) => p.group.id === params.get('group'))
+  const form =
+    !d.canEdit ? null
+    : sub === 'send' ? <SendForm villaId={formVilla} villas={stocked} items={d.items} soiled={d.soiled} today={clock.today()} onDone={done} />
+    : sub === 'discard' ? <DiscardForm villaId={formVilla} villas={stocked} items={d.items} onDone={done} />
+    : sub === 'return' && batch ? <ReturnForm batch={batch} items={d.items} today={clock.today()} onDone={done} />
+    : sub === 'par' && row ? <ParForm groupName={row.group.name} groupId={row.group.id} par={row.par} items={d.items} onDone={done} />
+    : null
+  if (form) return <><PageBar fallback="/housekeeping?tab=linen" label="Linen and laundry" />{form}</>
 
   return (
     <div className="space-y-4">
@@ -54,21 +65,16 @@ export function LinenTab() {
           <Select aria-label="Villa" value={villaId} options={[{ value: '', label: 'All villas' }, ...d.villas.filter((v) => v.levels.length > 0).map((v) => ({ value: v.villa.id, label: v.villa.name }))]} onChange={(e) => setVillaId(e.target.value)} />
           {d.canEdit && (
             <>
-              <Button variant="accent" aria-pressed={panel?.kind === 'send'} onClick={() => toggle({ kind: 'send' })}>
+              <Link to="/housekeeping/send?tab=linen" className={buttonStyles({ variant: 'accent' })}>
                 <Truck aria-hidden className="size-4" /> Send to laundry
-              </Button>
-              <Button variant="card" aria-pressed={panel?.kind === 'discard'} onClick={() => toggle({ kind: 'discard' })}>
+              </Link>
+              <Link to="/housekeeping/discard?tab=linen" className={buttonStyles({ variant: 'card' })}>
                 <Trash2 aria-hidden className="size-4" /> Discard
-              </Button>
+              </Link>
             </>
           )}
         </div>
       </div>
-
-      {panel?.kind === 'send' && <SendForm key={formVilla} villaId={formVilla} villas={d.villas.filter((v) => v.levels.length > 0).map((v) => v.villa)} items={d.items} soiled={d.soiled} today={clock.today()} onDone={done} />}
-      {panel?.kind === 'discard' && <DiscardForm key={formVilla} villaId={formVilla} villas={d.villas.filter((v) => v.levels.length > 0).map((v) => v.villa)} items={d.items} onDone={done} />}
-      {returning && <ReturnForm key={returning.id} batch={returning} items={d.items} today={clock.today()} onDone={done} />}
-      {editing && <ParForm key={editing.group.id} groupName={editing.group.name} groupId={editing.group.id} par={editing.par} items={d.items} onDone={done} />}
 
       <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Items under par" value={villas.reduce((s, v) => s + v.levels.filter((l) => l.owned < l.par).length, 0)} hint="Owned below the sets per room" />
@@ -131,7 +137,7 @@ export function LinenTab() {
                   <StatusPill tone={LAUNDRY_TONE[b.status]}>{LAUNDRY_STATUS_LABEL[b.status]}</StatusPill>
                 ),
             },
-            { key: 'act', header: '', cell: (b) => (d.canEdit && b.status === 'out' ? <Button size="sm" variant="soft" onClick={() => toggle({ kind: 'return', batchId: b.id })}>Record return</Button> : null) },
+            { key: 'act', header: '', cell: (b) => (d.canEdit && b.status === 'out' ? <Link to={`/housekeeping/return?tab=linen&batch=${b.id}`} className={buttonStyles({ variant: 'soft', size: 'sm' })}>Record return</Link> : null) },
           ]}
         />
       </Card>
@@ -147,7 +153,7 @@ export function LinenTab() {
             { key: 'villa', header: 'Villa', cell: (p) => p.villaName },
             { key: 'sets', header: 'Sets', align: 'right', cell: (p) => p.par?.sets ?? '' },
             { key: 'lines', header: 'One room', cell: (p) => (p.par ? p.par.lines.map((l) => `${l.quantity} ${d.items.find((i) => i.id === l.itemId)?.name.toLowerCase() ?? ''}`).join(', ') : 'No par yet') },
-            { key: 'act', header: '', cell: (p) => (d.canEdit ? <Button size="sm" variant="soft" onClick={() => toggle({ kind: 'par', groupId: p.group.id })}>Edit</Button> : null) },
+            { key: 'act', header: '', cell: (p) => (d.canEdit ? <Link to={`/housekeeping/par?tab=linen&group=${p.group.id}`} className={buttonStyles({ variant: 'soft', size: 'sm' })}>Edit</Link> : null) },
           ]}
         />
       </Card>

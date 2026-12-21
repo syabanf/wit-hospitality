@@ -75,6 +75,8 @@ import type { ManagementContract, OwnerStatement, OwnerStayRequest, VillaOwner }
 import type { CityLedgerAccount, CityLedgerInvoice, CityLedgerPayment, CityLedgerWriteOff } from '@/domain/cityLedger'
 import { seedCityLedger } from './data/cityLedger'
 import { seedEnquiries } from './data/enquiries'
+import { seedSales } from './data/sales'
+import type { SalesState } from '@/domain/sales/model'
 import type { Enquiry } from '@/domain/enquiry'
 
 /** An uploaded image: what a photo's fileId points at. */
@@ -211,6 +213,8 @@ export interface MockState {
   cityLedgerWriteOffs: CityLedgerWriteOff[]
   /** Requests to book sent from the public website. */
   enquiries: Enquiry[]
+  /** Sales and marketing, one block of tables. */
+  sales: SalesState
   /** Villa operations: unit inventory lists and checks, meters, readings and the long-stay setting per villa. */
   unitItems: UnitItem[]
   inventoryChecks: InventoryCheck[]
@@ -251,6 +255,7 @@ const round6 = (n: number) => Math.round(n * 1e6) / 1e6
 const hash = (a: number, b: number) => Math.abs(((a + 1) * 2654435761 + (b + 7) * 40503) % 1000)
 
 const SIGNER: Record<Role, string> = {
+  sales: 'Bayu Mahendra',
   manager: 'Kadek Ariani',
   finance: 'Ida Bagus Rai',
   owner: 'Rama Wijaya',
@@ -1050,6 +1055,7 @@ export function buildState(today: IsoDate): MockState {
     cityLedgerPayments: cityLedger.payments,
     cityLedgerWriteOffs: [],
     enquiries: seedEnquiries(today),
+    sales: seedSales(today),
     unitItems: [],
     inventoryChecks: [],
     meters: [],

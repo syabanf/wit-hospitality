@@ -1,3 +1,5 @@
+import type { CommandResult, SalesCommand, SalesCommands } from '@/domain/sales/commands'
+import type { SalesState, Seat } from '@/domain/sales/model'
 import type { Profile } from '@/domain/account'
 import type { AuditEntry, LoginInput, PasswordChange, Permissions, Role, User, UserInput } from '@/domain/access'
 import type { AirbnbAccount, AirbnbAccountInput, Listing, ListingInput, ListingPriceInput, ListingStatus } from '@/domain/airbnb'
@@ -810,6 +812,12 @@ export interface SitePort {
   enquire(input: EnquiryInput): Promise<EnquiryReceipt>
 }
 
+/** Sales and marketing. Reading needs Sales view; each command also checks the person's position in the team. */
+export interface SalesPort {
+  state(): Promise<{ state: SalesState; me: Seat }>
+  run<C extends SalesCommand>(command: C, input: SalesCommands[C]): Promise<CommandResult>
+}
+
 /** Web enquiries in the console. Reading needs Booking view, changing them Booking edit. */
 export interface EnquiryPort {
   enquiries(): Promise<Enquiry[]>
@@ -856,6 +864,7 @@ export interface Ports {
   cityLedger: CityLedgerPort
   site: SitePort
   enquiries: EnquiryPort
+  sales: SalesPort
   villaOps: VillaOpsPort
   roomChecks: RoomCheckPort
   preAuths: PreAuthPort
