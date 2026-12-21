@@ -25,6 +25,10 @@ import { TableToolbar } from '../../ui/TableToolbar'
 import { useToast } from '../../ui/useToast'
 import { DonutLegend } from '../reports/DonutLegend'
 
+const STATUS_LABEL: Record<UserStatus, string> = { active: 'Active', inactive: 'Inactive', locked: 'Locked' }
+const STATUS_TONE = { active: 'success', inactive: 'neutral', locked: 'accent' } as const
+const STATUSES = (Object.keys(STATUS_LABEL) as UserStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))
+
 interface UserFormProps {
   initial?: User
   catalog: Catalog
@@ -78,7 +82,7 @@ function UserForm({ initial, catalog, employees, save, onDone, onCancel }: UserF
             <Select id="u-role" name="role" className="w-full" defaultValue={initial?.role ?? 'staff'} options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))} />
           </Field>
           <Field label="Status" htmlFor="u-status">
-            <Select id="u-status" name="status" className="w-full" defaultValue={initial?.status ?? 'active'} options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} />
+            <Select id="u-status" name="status" className="w-full" defaultValue={initial?.status ?? 'active'} options={STATUSES} />
           </Field>
           <Field label="Linked employee" htmlFor="u-emp" hint="Gives the login an employee area with its own attendance, payslips and requests" className="sm:col-span-2">
             <Select id="u-emp" name="employeeId" className="w-full" defaultValue={initial?.employeeId ?? ''} options={[{ value: '', label: 'Not an employee' }, ...employees.map((e) => ({ value: e.id, label: `${e.code} · ${e.name}` }))]} />
@@ -190,7 +194,7 @@ export default function UsersPage() {
           filters={
             <>
               <Select aria-label="Role" value={role} options={[{ value: '', label: 'All roles' }, ...ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))]} onChange={(e) => update({ role: e.target.value })} />
-              <Select aria-label="Status" value={status} options={[{ value: '', label: 'Active and inactive' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(e) => update({ status: e.target.value })} />
+              <Select aria-label="Status" value={status} options={[{ value: '', label: 'Any status' }, ...STATUSES]} onChange={(e) => update({ status: e.target.value })} />
             </>
           }
           active={!!query || !!role || !!status}
@@ -222,7 +226,7 @@ export default function UsersPage() {
             { key: 'scope', header: 'Sees', cell: (u) => <span className="line-clamp-1">{u.scope}</span>, value: (u) => u.scope, hide: 'lg' },
             { key: 'employee', header: 'Employee', cell: (u) => (u.employee ? <span className="font-mono text-xs">{u.employee.code}</span> : <span className="text-muted">None</span>), value: (u) => u.employee?.code ?? '', hide: 'xl' },
             { key: 'login', header: 'Last sign-in', cell: (u) => (u.lastLoginOn ? shortDay(u.lastLoginOn) : 'Never'), value: (u) => u.lastLoginOn ?? '', hide: 'xl' },
-            { key: 'status', header: 'Status', cell: (u) => <StatusPill tone={u.status === 'active' ? 'success' : 'neutral'}>{u.status === 'active' ? 'Active' : 'Inactive'}</StatusPill>, value: (u) => u.status },
+            { key: 'status', header: 'Status', cell: (u) => <StatusPill tone={STATUS_TONE[u.status]}>{STATUS_LABEL[u.status]}</StatusPill>, value: (u) => u.status },
             {
               key: 'actions',
               header: '',
@@ -248,7 +252,7 @@ export default function UsersPage() {
                   {ROLE_LABEL[u.role]} · {u.scope}
                 </p>
               </div>
-              <StatusPill tone={u.status === 'active' ? 'success' : 'neutral'}>{u.status === 'active' ? 'Active' : 'Inactive'}</StatusPill>
+              <StatusPill tone={STATUS_TONE[u.status]}>{STATUS_LABEL[u.status]}</StatusPill>
             </div>
           )}
         />

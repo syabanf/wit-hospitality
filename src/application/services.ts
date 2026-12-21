@@ -133,6 +133,7 @@ import { createSelfServices } from './selfService'
 import { annualLeaveLeft, checkLeaveBalance, leaveBalances } from '@/domain/selfService'
 import { createEnquiryServices } from './enquiries'
 import { createRelationsServices } from './relations'
+import { createSalesServices } from './sales'
 import type { AssetView, HousekeepingRow, InvoiceLine, InvoiceView, MenuItemView, PaymentView, PettyRow, PlanView, ReceivableRow, ServiceOrderView, VendorView, WorkOrderView } from './views'
 import type { AttendanceView, BlockView, BookingView, CalendarRow, CalendarSpan, DashboardFilter, EmployeeView, GuestRow, KpiView, LeaveView, LoanView, Metric, OvertimeView, ReportResult, ReportRow, ServiceRequestView, TransactionView, UnitRow } from './views'
 
@@ -205,6 +206,7 @@ export function createServices(ports: Ports) {
   const site = createSiteServices({ ports, today, check })
   const selfService = createSelfServices({ ports, today, access, allow, catalog, check })
   const enquiries = createEnquiryServices({ ports, today, catalog, allow, access, check })
+  const sales = createSalesServices({ ports, today, catalog, allow, access, check })
   const frontOffice = createFrontOfficeServices({ ports, today, catalog, allow, access, check, world: bookingWorld, roomDue: async (id) => (await booking.folio(id)).folio.due.room })
   const relations = createRelationsServices({ ports, today, allow, access, world: bookingWorld, check })
 
@@ -620,7 +622,7 @@ export function createServices(ports: Ports) {
 
     /** What the bell and the sidebar counts show. */
     async attention() {
-      const [w, fin, sv, hr, a, m, ow, lowStock, journals, unreported, overdueInvoices, newEnquiries, incidents] = await Promise.all([bookingWorld(), financeWorld(), serviceWorld(), hrWorld(), access(), maintenanceWorld(), orderWorld(), stock.lowStock(), accounting.approvalQueue(), guestExtras.guest.unreported(), cityLedger.overdue(), enquiries.waiting(), relations.incidents.urgent()])
+      const [w, fin, sv, hr, a, m, ow, lowStock, journals, unreported, overdueInvoices, newEnquiries, incidents, salesAlerts] = await Promise.all([bookingWorld(), financeWorld(), serviceWorld(), hrWorld(), access(), maintenanceWorld(), orderWorld(), stock.lowStock(), accounting.approvalQueue(), guestExtras.guest.unreported(), cityLedger.overdue(), enquiries.waiting(), relations.incidents.urgent(), sales.openAlerts()])
       const now = today()
       const pending = fin.views.filter(awaitsApproval)
       return {
@@ -652,6 +654,8 @@ export function createServices(ports: Ports) {
         overdueInvoices,
         /** Web enquiries nobody has answered yet. */
         newEnquiries,
+        /** Sales alerts nobody has answered. */
+        salesAlerts,
         /** High-severity incidents of the last week not closed yet, for those who sign them off. */
         incidents,
         /** The day the hotel trades on, which the night audit rolls forward. */
@@ -3092,7 +3096,7 @@ export function createServices(ports: Ports) {
 
   const nightAudit = createNightAudit({ ports, today, allow, access, world: bookingWorld, markNoShow: (id) => booking.transition(id, 'no_show') })
 
-  return { clock: ports.clock, selfService, files, dashboard, property, airbnb, booking, groups, guest, finance, service, orders, maintenance, stock, housekeeping, payments, hr, payroll, people, access: accessModule, master, account, reports, accounting, nightAudit, revenue, messaging, precheckin, stayRules, lostFound: guestExtras.lostFound, complaints: relations.complaints, incidents: relations.incidents, safeBoxes: relations.safeBoxes, cashier, owners, portal: owners.portal, cityLedger, site, enquiries, stay, desk, frontDesk, villaOps, ...frontOffice }
+  return { clock: ports.clock, selfService, files, dashboard, property, airbnb, booking, groups, guest, finance, service, orders, maintenance, stock, housekeeping, payments, hr, payroll, people, access: accessModule, master, account, reports, accounting, nightAudit, revenue, messaging, precheckin, stayRules, lostFound: guestExtras.lostFound, complaints: relations.complaints, incidents: relations.incidents, safeBoxes: relations.safeBoxes, cashier, owners, portal: owners.portal, cityLedger, site, enquiries, sales, stay, desk, frontDesk, villaOps, ...frontOffice }
 }
 
 export type Services = ReturnType<typeof createServices>

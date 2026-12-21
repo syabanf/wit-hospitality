@@ -36,6 +36,10 @@ interface ListTableProps<T> {
   exportName?: string
   /** Stamp in the CSV file name, normally today. */
   exportDate?: string
+  /** Buttons for one row, in a last column and under the phone card. */
+  actions?: (row: T) => ReactNode
+  /** Asks first when set; the download starts when it calls `go`. */
+  onExport?: (rows: number, go: () => void) => void
   /** Text on the export button; reports say what the file opens in. */
   exportLabel?: string
 }
@@ -56,7 +60,7 @@ function download(name: string, text: string) {
  * A table from `md` up and a list of link cards below it; every row opens its record.
  * Sort, page and page size live in the URL (`sort`, `dir`, `page`, `size`), so Back keeps them.
  */
-export function ListTable<T>({ rows, columns, rowKey, href, card, empty, label, defaultSort, exportName, exportDate = '', exportLabel = 'Export CSV' }: ListTableProps<T>) {
+export function ListTable<T>({ rows, columns, rowKey, href, card, empty, label, defaultSort, exportName, exportDate = '', actions, onExport, exportLabel = 'Export CSV' }: ListTableProps<T>) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const sortKey = params.get('sort') ?? defaultSort?.key ?? null
@@ -135,11 +139,16 @@ export function ListTable<T>({ rows, columns, rowKey, href, card, empty, label, 
                   </th>
                 )
               })}
+              {actions && (
+                <th scope="col" className="sticky -right-1 bg-card py-2 pr-5 pl-3 text-right font-medium">
+                  Actions
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {visible.map((row) => (
-              <tr key={rowKey(row)} onClick={() => navigate(href(row))} className="cursor-pointer transition-colors hover:bg-raised">
+              <tr key={rowKey(row)} onClick={() => navigate(href(row))} className="group cursor-pointer transition-colors hover:bg-raised">
                 {columns.map((c, i) => (
                   <td key={c.key} className={cn('py-3.5', i === 0 ? 'pl-5 pr-3' : 'px-3', i === columns.length - 1 && 'pr-5', c.align === 'right' && 'text-right whitespace-nowrap', c.hide && HIDE[c.hide], c.className)}>
                     {i === 0 ? (
@@ -151,6 +160,12 @@ export function ListTable<T>({ rows, columns, rowKey, href, card, empty, label, 
                     )}
                   </td>
                 ))}
+                {actions && (
+                  // Stays in view while a wide table scrolls sideways.
+                  <td className="sticky -right-1 cursor-default bg-card py-2 pr-5 pl-3 text-right transition-colors group-hover:bg-raised" onClick={(e) => e.stopPropagation()}>
+                    {actions(row)}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -162,6 +177,7 @@ export function ListTable<T>({ rows, columns, rowKey, href, card, empty, label, 
                     {i === 0 && !c.total ? `Total of ${sorted.length}` : c.total ? c.total(sumOf(c)) : ''}
                   </td>
                 ))}
+                {actions && <td />}
               </tr>
             </tfoot>
           )}
@@ -182,6 +198,7 @@ export function ListTable<T>({ rows, columns, rowKey, href, card, empty, label, 
             <Link to={href(row)} className="block px-4 py-3.5 active:bg-raised">
               {card(row)}
             </Link>
+            {actions && <div className="px-4 pb-3.5">{actions(row)}</div>}
           </li>
         ))}
       </ul>
@@ -190,7 +207,7 @@ export function ListTable<T>({ rows, columns, rowKey, href, card, empty, label, 
           {from} to {to} of {sorted.length}
         </p>
         {exportName && (
-          <Button size="sm" variant="ghost" onClick={exportCsv}>
+          <Button size="sm" variant="ghost" onClick={() => (onExport ? onExport(sorted.length, exportCsv) : exportCsv())}>
             <Download aria-hidden className="size-3.5" /> {exportLabel}
           </Button>
         )}

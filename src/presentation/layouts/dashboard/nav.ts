@@ -10,12 +10,14 @@ import { ClipboardCheck as CheckInIcon, MessagesSquare } from 'lucide-react'
 import { CalendarRange, LayoutGrid } from 'lucide-react'
 import { Gauge } from 'lucide-react'
 import { FileSpreadsheet, Handshake } from 'lucide-react'
-import { Inbox, Landmark } from 'lucide-react'
+import { Landmark } from 'lucide-react'
 import { AlarmClock, KeySquare } from 'lucide-react'
 import { BriefcaseBusiness, FileBarChart2, LayoutDashboard, Send } from 'lucide-react'
+import { Contact, Import, Radar, Star, SquareKanban, UserCog } from 'lucide-react'
 import type { Module } from '@/domain/access'
+import type { Position } from '@/domain/sales/model'
 
-export type NavCount = 'arrivals' | 'pending' | 'requests' | 'orders' | 'hr' | 'maintenance' | 'foreign' | 'enquiries' | 'incidents'
+export type NavCount = 'arrivals' | 'pending' | 'requests' | 'orders' | 'hr' | 'maintenance' | 'foreign' | 'enquiries' | 'incidents' | 'salesAlerts'
 
 export interface NavItem {
   to: string
@@ -28,6 +30,10 @@ export interface NavItem {
   countLabel?: string
   /** Shown only when the user's scope holds a hotel or mixed property. */
   hotelOnly?: boolean
+  /** A second module that opens the page too: the front desk reads website enquiries without sales access. */
+  orModule?: Module
+  /** Shown only to these positions in the sales team. */
+  positions?: readonly Position[]
 }
 
 export interface NavSection {
@@ -85,7 +91,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { to: '/calendar', label: 'Calendar', icon: CalendarDays, module: 'booking' },
       { to: '/bookings', label: 'Bookings', icon: BedDouble, module: 'booking', count: 'arrivals', countLabel: 'arriving today' },
       { to: '/rooms', label: 'Room rack', icon: DoorOpen, module: 'booking', hotelOnly: true },
-      { to: '/enquiries', label: 'Web enquiries', icon: Inbox, module: 'booking', count: 'enquiries', countLabel: 'new from the website' },
       { to: '/checkins', label: 'Online check-in', icon: CheckInIcon, module: 'booking' },
       { to: '/wake-up-calls', label: 'Wake-up calls', icon: AlarmClock, module: 'booking' },
       { to: '/keys', label: 'Key log', icon: KeySquare, module: 'booking' },
@@ -116,6 +121,65 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { to: '/services/orders', label: 'Room service orders', icon: UtensilsCrossed, module: 'services', count: 'orders', countLabel: 'new or late orders' },
       { to: '/services', label: 'Requests', icon: ConciergeBell, module: 'services', count: 'requests', countLabel: 'open requests' },
       { to: '/services/catalog', label: 'Service menu', icon: BookOpen, module: 'services' },
+    ],
+  },
+  {
+    label: 'Sales workspace',
+    heading: 'Sales CRM',
+    icon: Radar,
+    items: [
+      { to: '/sales/executive', label: 'Executive dashboard', icon: Gauge, module: 'sales', positions: ['gm', 'dosm', 'owner', 'admin'] },
+      { to: '/sales', label: 'Sales dashboard', icon: LayoutDashboard, module: 'sales' },
+    ],
+  },
+  {
+    label: 'Sales',
+    heading: 'Sales CRM',
+    icon: Handshake,
+    items: [
+      { to: '/sales/accounts', label: 'Accounts and leads', icon: Contact, module: 'sales', orModule: 'booking', count: 'enquiries', countLabel: 'new from the website' },
+      { to: '/sales/accounts/dormant', label: 'Dormant accounts', icon: Hourglass, module: 'sales' },
+      { to: '/sales/activities', label: 'Activities', icon: CalendarCheck, module: 'sales' },
+      { to: '/sales/follow-ups', label: 'Follow-ups', icon: ListChecks, module: 'sales' },
+      { to: '/sales/pipeline', label: 'Pipeline', icon: SquareKanban, module: 'sales' },
+      { to: '/sales/groups', label: 'MICE and groups', icon: UsersRound, module: 'sales' },
+      { to: '/sales/diary', label: 'Function diary', icon: CalendarRange, module: 'sales' },
+      { to: '/sales/contracts', label: 'Contracts', icon: FilePen, module: 'sales' },
+      { to: '/sales/approvals', label: 'Sales approvals', icon: ShieldCheck, module: 'sales' },
+    ],
+  },
+  {
+    label: 'Marketing',
+    heading: 'Sales CRM',
+    icon: Megaphone,
+    items: [
+      { to: '/sales/campaigns', label: 'Campaigns', icon: Megaphone, module: 'sales' },
+      { to: '/sales/reviews', label: 'Reputation', icon: Star, module: 'sales' },
+    ],
+  },
+  {
+    label: 'Management',
+    heading: 'Sales CRM',
+    icon: FileBarChart,
+    items: [
+      { to: '/sales/reports', label: 'Sales reports', icon: FileBarChart, module: 'sales' },
+      { to: '/sales/action-plans', label: 'Action plans', icon: ClipboardCheck, module: 'sales' },
+      { to: '/sales/schedules', label: 'Report schedules', icon: CalendarClock, module: 'sales', positions: ['gm', 'dosm', 'admin'] },
+      { to: '/sales/alerts', label: 'Sales alerts', icon: ShieldAlert, module: 'sales', count: 'salesAlerts', countLabel: 'not answered yet' },
+    ],
+  },
+  {
+    label: 'Administration',
+    heading: 'Sales CRM',
+    icon: UserCog,
+    items: [
+      { to: '/sales/team', label: 'Sales team', icon: UserCog, module: 'sales', positions: ['gm', 'dosm', 'sales_manager', 'admin'] },
+      { to: '/sales/permissions', label: 'Sales permissions', icon: LockKeyhole, module: 'sales', positions: ['gm', 'dosm', 'admin'] },
+      { to: '/sales/settings', label: 'Sales master data', icon: SlidersHorizontal, module: 'sales', positions: ['gm', 'dosm', 'banquet', 'revenue', 'admin'] },
+      { to: '/sales/targets', label: 'Targets and budget', icon: Target, module: 'sales', positions: ['gm', 'dosm', 'sales_manager', 'finance', 'admin'] },
+      { to: '/sales/import', label: 'Import a sheet', icon: Import, module: 'sales', positions: ['admin'] },
+      { to: '/sales/audit', label: 'Sales audit trail', icon: ScrollText, module: 'sales', positions: ['gm', 'dosm', 'admin'] },
+      { to: '/sales/integrations', label: 'Integration center', icon: ArrowLeftRight, module: 'sales', positions: ['gm', 'dosm', 'revenue', 'finance', 'admin'] },
     ],
   },
   {
@@ -279,6 +343,8 @@ const DETAIL_LABEL: Record<string, string> = {
   '/payroll/settings': 'Payroll settings',
   '/messages/settings': 'Templates',
   '/accounting/manual/new': 'New manual journal',
+  '/sales/accounts/new': 'New lead',
+  '/sales/contracts/new': 'New contract',
 }
 
 /** Section, page and the detail label below it (a record, a form), for the header breadcrumb. */
