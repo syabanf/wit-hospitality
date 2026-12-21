@@ -44,3 +44,6 @@ export function EmptyState({ title, children, action }: { title: string; childre
     </div>
   )
 }
+
+/** A record the reader cannot open. */
+export const Missing = ({ what }: { what: string }) => <EmptyState title={`No such ${what}`}>It does not exist, or it belongs to a team or property outside your scope.</EmptyState>

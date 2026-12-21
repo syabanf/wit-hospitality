@@ -4,8 +4,8 @@ import type { SalesWorkspace } from '@/application/sales'
 import type { Attachment } from '@/domain/attachment'
 import type { CommandResult, SalesCommand, SalesCommands } from '@/domain/sales/commands'
 import { addMonths } from '@/lib/dates'
-import { PLATFORM_MAX, type AccountStatus, type ActionPlan, type Activity, type CampaignStatus, type Position, type Review, type ReviewStatus, type SalesGroupStatus, type Seat, type Sentiment, type Stage } from '@/domain/sales/model'
-import type { SalesAlert } from '@/domain/sales/rules'
+import { PLATFORM_MAX, type SalesLogEntry, type AccountStatus, type ActionPlan, type Activity, type CampaignStatus, type Position, type Review, type ReviewStatus, type SalesGroupStatus, type Seat, type Sentiment, type Stage } from '@/domain/sales/model'
+import type { ApprovalKind, SalesAlert } from '@/domain/sales/rules'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
 import type { Tone } from '../../ui/Badge'
@@ -119,3 +119,11 @@ export const SEVERITY_TONE: Record<SalesAlert['severity'], Tone> = { high: 'acce
 export const followUpItems = (list: readonly Activity[]) => list.filter((a) => a.followUp && !a.followUp.doneAt).map((a) => ({ ownerId: a.ownerId, due: a.followUp!.due }))
 /** The next twelve months from this one, as YYYY-MM. */
 export const monthsAhead = (today: string, n = 12) => Array.from({ length: n }, (_, i) => addMonths(`${today.slice(0, 7)}-01`, i).slice(0, 7))
+
+export const alertPath = (key: string) => `/sales/alerts/${encodeURIComponent(key)}`
+export const alertState = (a: SalesAlert, today: string) => (a.resolved ? 'Resolved' : a.due < today ? 'Overdue' : a.acknowledged ? 'Seen' : 'Open')
+export const ALERT_TONE = { Resolved: 'success', Overdue: 'accent', Seen: 'info', Open: 'neutral' } as const
+export const APPROVAL_KIND: Record<ApprovalKind, string> = { contract: 'Contract', discount: 'Discount', displacement: 'Displacement', credit: 'Credit' }
+export const AUDIT_ACTION: Record<SalesLogEntry['action'], string> = { create: 'Create', update: 'Update', delete: 'Delete', approve: 'Approve', reject: 'Send back', status: 'Change status', export: 'Export' }
+/** What an audit line's record is called. */
+export const kindOf = (entity: string) => entity.replace(/^sales-?/, '').replace(/^./, (c) => c.toUpperCase()) || 'Command'

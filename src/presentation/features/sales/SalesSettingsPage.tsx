@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { FIXED_MASTER, MASTER, STAGE, TIERS, type MasterItem, type MasterKind, type SalesSettings } from '@/domain/sales/model'
+import { FIXED_MASTER, MASTER, STAGE, TIERS, type MasterKind, type SalesSettings } from '@/domain/sales/model'
 import { masterUsage } from '@/domain/sales/rules'
 import { fullDay } from '@/lib/dates'
 import { count, plural } from '@/lib/format'
-import { StatusPill } from '../../ui/Badge'
 import { DataTable } from '../../ui/DataTable'
 import { Tabs } from '../../ui/Tabs'
-import { DeleteButton, DialogButton, EditButton, RowButtons } from './actions'
+import { DialogButton } from './actions'
 import type { FormField, FormValues } from './formValues'
-import { CommandForm, Panel, SalesPage, SalesTable } from './kit'
+import { CommandForm, OnOff, Panel, SalesPage, SalesTable } from './kit'
+import { MASTER_VALUE, masterFields, readMaster, readSpace, spaceFields } from './recordFields'
+import { MasterActions, SpaceActions } from './records'
 import { useFilters, villaOptions, type Filters, type SalesAct } from './useSales'
 
 type NumberKey = Exclude<keyof SalesSettings, 'probability'>
@@ -27,7 +28,6 @@ const RULES: Partial<Record<NumberKey, [string, string?]>> = {
 const RULE_KEYS = Object.keys(RULES) as NumberKey[]
 const TABS = { tiers: 'Tiers', properties: 'Properties', rooms: 'Rooms', spaces: 'Spaces', season: MASTER.map.season, segment: MASTER.map.segment, source: 'Sources', activity_type: MASTER.map.activity_type, lost_reason: MASTER.map.lost_reason, probabilities: 'Probabilities', comp_set: MASTER.map.comp_set, rules: 'Rules' } as const
 type Tab = keyof typeof TABS
-const VALUE: Record<MasterKind, string> = { season: 'Dates', comp_set: 'Property it competes with', segment: 'Note', source: 'Note', activity_type: 'Note', lost_reason: 'Note' }
 
 /** S32: the lists and numbers the sales flow reads. */
 export default function SalesSettingsPage() {
@@ -53,7 +53,6 @@ export default function SalesSettingsPage() {
   )
 }
 
-const OnOff = ({ on }: { on: boolean }) => <StatusPill tone={on ? 'success' : 'neutral'}>{on ? 'Active' : 'Switched off'}</StatusPill>
 const STATUS_CHIPS = (rows: readonly { active: boolean }[]) => [{ value: '', label: 'All', count: rows.length }, { value: 'on', label: 'Active', count: rows.filter((r) => r.active).length }, { value: 'off', label: 'Switched off', count: rows.filter((r) => !r.active).length }]
 
 function SettingsForm({ act, title, fields, change, children }: { act: SalesAct; title: string; fields: readonly FormField[]; change: (v: FormValues) => Partial<SalesSettings>; children?: ReactNode }) {
@@ -117,7 +116,7 @@ function Rooms({ act: { w }, f }: { act: SalesAct; f: Filters }) {
       rows={rows}
       total={w.catalog.groups.length}
       rowKey={(g) => g.id}
-      href={() => '/master/room-types'}
+      href={(g) => `/property/room-types/${g.id}`}
       selects={[{ name: 'villa', label: 'Property', options: villaOptions(w, 'All properties') }]}
       columns={[
         { key: 'name', header: 'Room type', value: (g) => g.name, cell: (g) => g.name },
@@ -131,18 +130,11 @@ function Rooms({ act: { w }, f }: { act: SalesAct; f: Filters }) {
 
 function Spaces({ act, f }: { act: SalesAct; f: Filters }) {
   const { w } = act
-  const fields = (x?: (typeof w.spaces)[number]): FormField[] => [
-    { name: 'name', label: 'Name', value: x?.name },
-    { name: 'villaId', label: 'Property', type: 'select', options: villaOptions(w), value: x?.villaId },
-    { name: 'capacity', label: 'Capacity, people', type: 'number', value: x?.capacity },
-    { name: 'active', label: 'Active', type: 'switch', value: x?.active ?? true },
-  ]
-  const read = (id: string | null) => (v: FormValues) => ({ id, name: v.text('name'), villaId: v.text('villaId'), capacity: v.num('capacity'), active: v.on('active') })
   const base = w.spaces.filter((x) => (!f.get('villa') || x.villaId === f.get('villa')) && (!f.get('q') || x.name.toLowerCase().includes(f.get('q').toLowerCase())))
   const rows = base.filter((x) => !f.get('status') || x.active === (f.get('status') === 'on'))
   return (
     <>
-      {w.may('saveSpace') && <div className="flex justify-end"><DialogButton title="Add a space" label="Add a space" size="md" variant="accent">{(close) => <CommandForm act={act} command="saveSpace" submit="Save space" done="Space saved" fields={fields()} input={read(null)} onDone={close} />}</DialogButton></div>}
+      {w.may('saveSpace') && <div className="flex justify-end"><DialogButton title="Add a space" label="Add a space" size="md" variant="accent">{(close) => <CommandForm act={act} command="saveSpace" submit="Save space" done="Space saved" fields={spaceFields(w)} input={(v) => readSpace(v, null)} onDone={close} />}</DialogButton></div>}
       <SalesTable
         label="Function spaces"
         f={f}
@@ -150,16 +142,11 @@ function Spaces({ act, f }: { act: SalesAct; f: Filters }) {
         rows={rows}
         total={w.spaces.length}
         rowKey={(x) => x.id}
-        href={(x) => `/sales/diary?space=${x.id}`}
+        href={(x) => `/sales/settings/spaces/${x.id}`}
         search="Space name"
         chips={STATUS_CHIPS(base)}
         selects={[{ name: 'villa', label: 'Property', options: villaOptions(w, 'All properties') }]}
-        actions={(x) => (
-          <RowButtons>
-            <EditButton act={act} name={x.name} spec={{ command: 'saveSpace', current: x, fields: fields(x), input: read(x.id) }} />
-            <DeleteButton act={act} name={x.name} command="deleteSpace" input={{ id: x.id }} />
-          </RowButtons>
-        )}
+        actions={(x) => <SpaceActions act={act} row={x} />}
         columns={[
           { key: 'name', header: 'Space', value: (x) => x.name, cell: (x) => x.name },
           { key: 'villa', header: 'Property', value: (x) => w.villaName(x.villaId), cell: (x) => w.villaName(x.villaId) },
@@ -174,14 +161,6 @@ function Spaces({ act, f }: { act: SalesAct; f: Filters }) {
 
 function MasterList({ act, f, kind }: { act: SalesAct; f: Filters; kind: MasterKind }) {
   const { w } = act
-  const fields = (m?: MasterItem): FormField[] => [
-    { name: 'code', label: 'Code', value: m?.code },
-    { name: 'label', label: 'Label', value: m?.label },
-    { name: 'value', label: VALUE[kind], value: m?.value },
-    { name: 'effective', label: 'Effective date', type: 'date', value: m?.effective ?? w.today },
-    { name: 'active', label: 'Active', type: 'switch', value: m?.active ?? true },
-  ]
-  const read = (id: string | null) => (v: FormValues) => ({ id, kind, code: v.text('code'), label: v.text('label'), value: v.text('value'), effective: v.text('effective'), active: v.on('active') })
   const all = w.master.filter((m) => m.kind === kind)
   const base = all.filter((m) => !f.get('q') || `${m.code} ${m.label} ${m.value}`.toLowerCase().includes(f.get('q').toLowerCase()))
   const rows = base.filter((m) => !f.get('status') || m.active === (f.get('status') === 'on'))
@@ -190,7 +169,7 @@ function MasterList({ act, f, kind }: { act: SalesAct; f: Filters; kind: MasterK
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">{fixed ? 'The sales flow fixes this list: rename an item or switch it off.' : 'Old records keep the item they have when you switch it off.'}</p>
-        {!fixed && w.may('saveMaster') && <DialogButton title={`Add to ${MASTER.map[kind].toLowerCase()}`} label="Add an item" size="md" variant="accent">{(close) => <CommandForm act={act} command="saveMaster" submit="Save item" done="Item saved" fields={fields()} input={read(null)} onDone={close} />}</DialogButton>}
+        {!fixed && w.may('saveMaster') && <DialogButton title={`Add to ${MASTER.map[kind].toLowerCase()}`} label="Add an item" size="md" variant="accent">{(close) => <CommandForm act={act} command="saveMaster" submit="Save item" done="Item saved" fields={masterFields(w, kind)} input={(v) => readMaster(v, kind, null)} onDone={close} />}</DialogButton>}
       </div>
       <SalesTable
         label={MASTER.map[kind]}
@@ -199,21 +178,16 @@ function MasterList({ act, f, kind }: { act: SalesAct; f: Filters; kind: MasterK
         rows={rows}
         total={all.length}
         rowKey={(m) => m.id}
-        href={() => `/sales/settings?tab=${kind}`}
+        href={(m) => `/sales/settings/${kind}/${m.id}`}
         search="Code or label"
         chips={STATUS_CHIPS(base)}
         exportName={`master-${kind}`}
         part="admin"
-        actions={(m) => (
-          <RowButtons>
-            <EditButton act={act} name={m.label} spec={{ command: 'saveMaster', current: m, fields: fields(m), input: read(m.id) }} />
-            <DeleteButton act={act} name={m.label} command="deleteMaster" input={{ id: m.id }} />
-          </RowButtons>
-        )}
+        actions={(m) => <MasterActions act={act} row={m} />}
         columns={[
           { key: 'label', header: 'Label', value: (m) => m.label, cell: (m) => m.label },
           { key: 'code', header: 'Code', value: (m) => m.code, cell: (m) => <span className="font-mono text-xs">{m.code}</span> },
-          { key: 'value', header: VALUE[kind], value: (m) => m.value, cell: (m) => m.value || 'None' },
+          { key: 'value', header: MASTER_VALUE[kind], value: (m) => m.value, cell: (m) => m.value || 'None' },
           { key: 'effective', header: 'Effective', value: (m) => m.effective, cell: (m) => fullDay(m.effective), hide: 'lg' },
           { key: 'used', header: 'Used by', align: 'right', value: (m) => masterUsage(w, m), cell: (m) => (masterUsage(w, m) ? plural(masterUsage(w, m), 'record') : 'Nothing') },
           { key: 'by', header: 'Updated by', value: (m) => m.updatedBy, cell: (m) => <>{m.updatedBy}<span className="block text-xs text-muted">{fullDay(m.updatedAt.slice(0, 10))}</span></>, hide: 'xl' },

@@ -1,16 +1,17 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Plus, Search } from 'lucide-react'
 import { MAINTENANCE_CATEGORIES, MAINTENANCE_CATEGORY_LABEL } from '@/domain/maintenance'
 import { money } from '@/lib/format'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { Input, Select } from '../../ui/Field'
 import { ListTable } from '../../ui/ListTable'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { TableToolbar } from '../../ui/TableToolbar'
@@ -26,7 +27,7 @@ export default function VendorsPage() {
   const toast = useToast()
   const data = useResource('maintenance.vendors', () => maintenance.vendors())
   const [params, setParams] = useSearchParams()
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/maintenance/vendors')
   const chip = (['all', 'active', 'inactive'].find((c) => c === params.get('state')) ?? 'all') as Chip
   const get = (k: string) => params.get(k) ?? ''
 
@@ -46,27 +47,32 @@ export default function VendorsPage() {
   const base = d.vendors.filter((v) => (!get('trade') || v.trade === get('trade')) && (!q || [v.name, v.contact, v.phone, v.email].some((x) => x.toLowerCase().includes(q))))
   const rows = chip === 'all' ? base : base.filter((v) => v.active === (chip === 'active'))
 
+  if (sub === 'new')
+    return (
+      <>
+        <PageBar fallback="/maintenance/vendors" label="Vendors" />
+        <VendorForm
+          save={(input) => maintenance.createVendor(input)}
+          onDone={() => {
+            toast({ title: 'Added the vendor' })
+            back()
+            data.reload()
+          }}
+          onCancel={back}
+        />
+      </>
+    )
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted">The contractors the villas call. Rows open the vendor with every job and the spend.</p>
         {can('maintenance', 'create') && (
-          <Button variant="accent" aria-pressed={adding} onClick={() => setAdding((v) => !v)}>
+          <Link to="/maintenance/vendors/new" className={buttonStyles({ variant: 'accent' })}>
             <Plus aria-hidden className="size-4" /> Vendor
-          </Button>
+          </Link>
         )}
       </div>
-      {adding && (
-        <VendorForm
-          save={(input) => maintenance.createVendor(input)}
-          onDone={() => {
-            toast({ title: 'Added the vendor' })
-            setAdding(false)
-            data.reload()
-          }}
-          onCancel={() => setAdding(false)}
-        />
-      )}
       <div className="stagger grid grid-cols-1 gap-3 lg:grid-cols-3">
         <StatTile label="Vendors" value={d.vendors.filter((v) => v.active).length} hint="Active" />
         <StatTile label="Open jobs with vendors" value={d.vendors.reduce((s, v) => s + v.openJobs, 0)} />

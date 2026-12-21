@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { LayoutTemplate, Pencil, Plus, Search, Sparkles } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
+import { LayoutTemplate, Plus, Search, Sparkles } from 'lucide-react'
 import type { PlanView } from '@/application/views'
 import { intervalLabel, MAINTENANCE_CATEGORY_LABEL, PLAN_STATE_LABEL, type PlanState } from '@/domain/maintenance'
 import { shortDay } from '@/lib/dates'
@@ -8,16 +8,19 @@ import { money } from '@/lib/format'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
+import { EditIcon } from '../../ui/EditIcon'
 import { Input, Select } from '../../ui/Field'
 import { ListTable } from '../../ui/ListTable'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { TableToolbar } from '../../ui/TableToolbar'
 import { useToast } from '../../ui/useToast'
-import { PlanForm } from './PlanForm'
 import { TemplateForm } from '../villaOps/UpkeepCards'
 import { PLAN_TONE } from './tones'
 
@@ -31,7 +34,7 @@ export default function PreventivePage() {
   const toast = useToast()
   const data = useResource('maintenance.plans', () => maintenance.plans())
   const [params, setParams] = useSearchParams()
-  const [editing, setEditing] = useState<string | 'new' | 'template' | null>(null)
+  const { sub, back } = useSubPage('/maintenance/preventive')
   const [horizon, setHorizon] = useState('7')
   const [generating, setGenerating] = useState(false)
   const chip = (CHIPS.find((c) => c === params.get('state')) ?? 'all') as Chip
@@ -63,12 +66,22 @@ export default function PreventivePage() {
   const d = data.data
   const base = d.plans.filter((p) => (!villa || p.villaId === villa) && (!q || [p.title, p.villaName, p.vendorName, p.assigneeName].some((v) => v.toLowerCase().includes(q))))
   const rows = chip === 'all' ? base : base.filter((p) => p.state === chip)
-  const current = d.plans.find((p) => p.id === editing)
-  const done = () => {
-    toast({ title: current ? `Saved ${current.title}` : 'Added the plan' })
-    setEditing(null)
-    data.reload()
-  }
+  if (sub === 'template' && can('maintenance', 'create'))
+    return (
+      <>
+        <PageBar fallback="/maintenance/preventive" label="Preventive plans" />
+        <TemplateForm
+          catalog={d.catalog}
+          today={d.today}
+          onDone={(count, label) => {
+            toast({ title: `Added the ${label} plans`, description: `${count} plans` })
+            back()
+            data.reload()
+          }}
+          onCancel={back}
+        />
+      </>
+    )
 
   return (
     <div className="space-y-4">
@@ -80,28 +93,15 @@ export default function PreventivePage() {
             <Button variant="card" loading={generating} onClick={() => void generate()}>
               <Sparkles aria-hidden className="size-4" /> Open due jobs
             </Button>
-            <Button variant="card" aria-pressed={editing === 'template'} onClick={() => setEditing(editing === 'template' ? null : 'template')}>
+            <Link to="/maintenance/preventive/template" className={buttonStyles({ variant: 'card' })}>
               <LayoutTemplate aria-hidden className="size-4" /> Template
-            </Button>
-            <Button variant="accent" aria-pressed={editing === 'new'} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+            </Link>
+            <Link to="/maintenance/preventive/new" className={buttonStyles({ variant: 'accent' })}>
               <Plus aria-hidden className="size-4" /> Plan
-            </Button>
+            </Link>
           </div>
         )}
       </div>
-      {editing === 'template' && (
-        <TemplateForm
-          catalog={d.catalog}
-          today={d.today}
-          onDone={(count, label) => {
-            toast({ title: `Added the ${label} plans`, description: `${count} plans` })
-            setEditing(null)
-            data.reload()
-          }}
-          onCancel={() => setEditing(null)}
-        />
-      )}
-      {(editing === 'new' || current) && <PlanForm key={editing ?? ''} initial={current} catalog={d.catalog} assets={d.assets} vendors={d.vendors} employees={d.employees} today={d.today} save={(input) => (current ? maintenance.updatePlan(current.id, input) : maintenance.createPlan(input))} onDone={done} onCancel={() => setEditing(null)} />}
       <div className="stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
         {(['overdue', 'due', 'later', 'paused'] as PlanState[]).map((s) => (
           <StatTile key={s} label={PLAN_STATE_LABEL[s]} value={d.plans.filter((p) => p.state === s).length} active={chip === s} onClick={() => update({ state: chip === s ? '' : s })} />
@@ -122,7 +122,7 @@ export default function PreventivePage() {
           label="Preventive plans"
           rows={rows}
           rowKey={(p) => p.id}
-          href={(p) => (p.openWorkOrderId ? `/maintenance/work-orders/${p.openWorkOrderId}` : `/maintenance/work-orders?status=all&q=${encodeURIComponent(p.title)}`)}
+          href={(p) => `/maintenance/preventive/${p.id}`}
           defaultSort={{ key: 'due', dir: 'asc' }}
           exportName="preventive-plans"
           exportDate={clock.today()}
@@ -143,13 +143,7 @@ export default function PreventivePage() {
                     key: 'edit',
                     header: '',
                     align: 'right' as const,
-                    cell: (p: PlanView) => (
-                      <span onClick={(e) => e.stopPropagation()}>
-                        <Button size="icon-sm" variant="ghost" aria-label={`Edit ${p.title}`} aria-pressed={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>
-                          <Pencil aria-hidden className="size-4" />
-                        </Button>
-                      </span>
-                    ),
+                    cell: (p: PlanView) => <EditIcon to={`/maintenance/preventive/${p.id}`} name={p.title} />,
                   },
                 ]
               : []),

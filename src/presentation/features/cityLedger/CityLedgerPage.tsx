@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { CITY_AGING_BUCKETS, CITY_AGING_LABEL, type CityLedgerAccountInput } from '@/domain/cityLedger'
@@ -6,10 +5,12 @@ import { money, percent } from '@/lib/format'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
 import { DataTable } from '../../ui/DataTable'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { AccountForm } from './AccountForm'
@@ -21,11 +22,30 @@ export default function CityLedgerPage() {
   const { cityLedger } = useServices()
   const { can } = useAccess()
   const data = useResource('cityLedger.overview', () => cityLedger.overview())
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/city-ledger')
 
   if (data.status === 'error' && !data.data) return <ErrorState error={data.error} onRetry={data.reload} />
   if (!data.data) return <CardSkeleton lines={8} />
   const d = data.data
+
+  if (sub === 'new' && can('finance', 'create'))
+    return (
+      <>
+        <PageBar fallback="/city-ledger" label="City ledger" />
+        <Card aria-labelledby="cl-new">
+          <CardHeader id="cl-new" title="New account" />
+          <AccountForm
+            id={null}
+            initial={EMPTY_ACCOUNT}
+            villas={d.villas}
+            onDone={() => {
+              data.reload()
+              back()
+            }}
+          />
+        </Card>
+      </>
+    )
 
   return (
     <div className="space-y-4">
@@ -36,18 +56,8 @@ export default function CityLedgerPage() {
         ))}
       </div>
       <Card aria-labelledby="cl-title">
-        <CardHeader id="cl-title" title="City ledger accounts" action={can('finance', 'create') && <Button size="sm" onClick={() => setAdding(true)}><Plus aria-hidden className="size-4" /> Account</Button>} />
-        {adding && (
-          <AccountForm
-            id={null}
-            initial={EMPTY_ACCOUNT}
-            villas={d.villas}
-            onDone={() => {
-              setAdding(false)
-              data.reload()
-            }}
-          />
-        )}
+        <CardHeader id="cl-title" title="City ledger accounts" action={can('finance', 'create') && <Link to="/city-ledger/new" className={buttonStyles({ size: 'sm' })}><Plus aria-hidden className="size-4" /> Account</Link>} />
+
         {d.rows.length === 0 ? (
           <EmptyState title="No accounts yet">Open one for each company or travel agent you bill after the stay.</EmptyState>
         ) : (

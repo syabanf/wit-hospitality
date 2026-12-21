@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SalesWorkspace } from '@/application/sales'
 import { AVAILABILITY, DEAL_TYPE, DECISION, isGroupDeal, isRateDeal, STAGE, type Availability as AvailabilityStatus, type Opportunity } from '@/domain/sales/model'
+import { quotesRates, quoteTotals } from '@/domain/sales/quotation'
 import { daysInStage, isOpen, latestDisplacement, needsGroup, proposalBlocker, weighted } from '@/domain/sales/rules'
 import { addDays, fullDay } from '@/lib/dates'
 import { money, moneyCompact, plural } from '@/lib/format'
@@ -16,7 +17,8 @@ import { Steps, type Step } from '../../ui/Steps'
 import { AttachmentList } from '../shared/Attachments'
 import { when } from '../relations/shared'
 import { Timeline } from '../relations/Timeline'
-import { CommandForm, FoldCard, Missing, Panel, SalesPage } from './kit'
+import { Missing } from '../../ui/States'
+import { CommandForm, FoldCard, Panel, SalesPage } from './kit'
 import { masterOptions } from './recordFields'
 import { DealActions } from './records'
 import { options, STAGE_TONE, useFilters, type SalesAct } from './useSales'
@@ -150,7 +152,7 @@ function Summary({ w, act, o }: Props) {
       {needsGroup(o) && w.may('createGroup') && (
         <Panel title="Open the group record">
           <p className="mb-3 text-sm text-muted">Revenue calculates displacement on the group before you send an offer.</p>
-          <Link to={`/sales/groups?new=1&deal=${o.id}`} className={buttonStyles({ variant: 'accent' })}>
+          <Link to={`/sales/groups/new?deal=${o.id}`} className={buttonStyles({ variant: 'accent' })}>
             Open group
           </Link>
         </Panel>
@@ -201,9 +203,13 @@ function Availability({ w, act, o }: Props) {
 function Proposal({ w, act, o }: Props) {
   const blocked = proposalBlocker(o, w.groups)
   const early = o.stage === 'prospect' || o.stage === 'proposal' || o.stage === 'negotiation'
+  const template = o.quote && w.templates.find((t) => t.id === o.quote!.templateId)
+  const sums = o.quote && template && quoteTotals(o.quote, template)
+  /** The value the lines give; a rate deal keeps the figure the seller enters. */
+  const fromLines = sums && !quotesRates(o.type) ? sums.net : null
   return (
     <>
-      <Panel title="Proposal versions" action={!blocked && <Link to={`/sales/pipeline/${o.id}/proposal`} className={buttonStyles({ variant: 'card', size: 'sm' })}>Generate proposal</Link>}>
+      <Panel title="Proposal versions" action={(early || o.quote) && <Link to={`/sales/pipeline/${o.id}/proposal`} className={buttonStyles({ variant: 'card', size: 'sm' })}>{o.quote ? 'Open quotation' : 'Write quotation'}</Link>}>
         {o.proposals.length === 0 ? (
           <p className="text-sm text-muted">Nothing sent yet.</p>
         ) : (
@@ -216,17 +222,18 @@ function Proposal({ w, act, o }: Props) {
               { key: 'at', header: 'Created and sent', cell: (p) => when(p.at) },
               { key: 'value', header: 'Value', align: 'right', cell: (p) => money(p.value) },
               { key: 'by', header: 'Author', cell: (p) => p.by },
-              { key: 'file', header: 'File', cell: (p) => (p.file ? <AttachmentList files={[p.file]} /> : 'None') },
+              { key: 'file', header: 'File', cell: (p) => (p.document ? <Link to={`/sales/pipeline/${o.id}/proposal?version=${p.version}`} className="font-medium text-accent-text hover:underline">Quotation {p.document.number}</Link> : p.file ? <AttachmentList files={[p.file]} /> : 'None') },
             ]}
           />
         )}
       </Panel>
       {early && w.may('sendProposal') && (
         <Panel title={o.proposals.length ? 'Send a new version' : 'Send the proposal'}>
+          {sums && <p className="mb-4 text-sm text-muted">{`The saved quotation goes along: ${money(sums.total)} for the client${fromLines === null ? '' : `, ${money(sums.net)} as the deal value before service and tax`}.`}</p>}
           {blocked ? (
             <p className="text-sm text-muted">{blocked}</p>
           ) : (
-            <CommandForm act={act} command="sendProposal" submit="Record as sent" done="Proposal recorded" fields={[{ name: 'value', label: 'Value of the offer', type: 'number', value: o.value || '' }, { name: 'file', label: 'Proposal PDF', type: 'file', hint: 'Send it from your own mail, then record it here.' }]} input={async (v) => ({ id: o.id, value: v.num('value'), file: await act.upload(v.file('file')) })} />
+            <CommandForm act={act} command="sendProposal" submit="Record as sent" done="Proposal recorded" fields={[...(fromLines === null ? [{ name: 'value', label: 'Value of the offer', type: 'number' as const, value: o.value || '' }] : []), { name: 'file', label: 'Proposal PDF', type: 'file', hint: 'Send it from your own mail, then record it here.' }]} input={async (v) => ({ id: o.id, value: fromLines ?? v.num('value'), file: await act.upload(v.file('file')) })} />
           )}
         </Panel>
       )}

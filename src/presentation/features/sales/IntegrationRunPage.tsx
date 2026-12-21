@@ -8,7 +8,8 @@ import { DataTable } from '../../ui/DataTable'
 import { FactGrid, Headline } from '../../ui/Headline'
 import { PageBar } from '../../ui/PageBar'
 import { when } from '../relations/shared'
-import { CommandButton, Missing, Panel, SalesPage } from './kit'
+import { Missing } from '../../ui/States'
+import { CommandButton, Panel, SalesPage } from './kit'
 import { DIRECTION, RUN_LABEL, RUN_TONE } from './useSales'
 
 /** S36, one run: what it read and wrote, each error, and the retry. */

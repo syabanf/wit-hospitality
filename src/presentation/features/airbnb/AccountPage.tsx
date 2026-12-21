@@ -11,7 +11,7 @@ import { StatusPill, Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { buttonStyles } from '../../ui/buttonStyles'
 import { useToast } from '../../ui/useToast'
-import { AirbnbAccountForm, ListingForm } from './forms'
+import { AirbnbAccountForm } from './forms'
 import { Card, CardHeader } from '../../ui/Card'
 import { Gate } from '../../ui/Gate'
 import { FactGrid, Headline } from '../../ui/Headline'
@@ -40,15 +40,13 @@ export default function AccountPage() {
     setParams(search, { replace: true })
   }
   const resource = useResource(`airbnb.account:${id}`, () => airbnb.account(id), { keepPrevious: false })
-  const options = useResource('airbnb.formOptions', () => airbnb.formOptions())
   const toast = useToast()
-  const [form, setForm] = useState<'account' | 'listing' | null>(null)
+  const [form, setForm] = useState<'account' | null>(null)
 
   function done(title: string) {
     toast({ title })
     setForm(null)
     resource.reload()
-    options.reload()
   }
 
   return (
@@ -63,9 +61,9 @@ export default function AccountPage() {
                 <Button variant="card" aria-pressed={form === 'account'} onClick={() => setForm(form === 'account' ? null : 'account')}>
                   <Pencil aria-hidden className="size-4" /> Edit account
                 </Button>
-                <Button variant="card" aria-pressed={form === 'listing'} onClick={() => setForm(form === 'listing' ? null : 'listing')}>
+                <Link to={`/airbnb/listings/new?account=${d.account.id}`} className={buttonStyles({ variant: 'card' })}>
                   <Plus aria-hidden className="size-4" /> Listing
-                </Button>
+                </Link>
                 <Link to={`/bookings/new?source=airbnb&account=${d.account.id}`} className={buttonStyles({ variant: 'accent' })}>
                   <Plus aria-hidden className="size-4" /> Enter booking
                 </Link>
@@ -77,11 +75,7 @@ export default function AccountPage() {
               <AirbnbAccountForm initial={d.account} save={(input) => airbnb.updateAccount(d.account.id, input)} onDone={() => done(`Saved ${d.account.name}`)} onCancel={() => setForm(null)} />
             </div>
           )}
-          {form === 'listing' && options.data && (
-            <div className="mb-4">
-              <ListingForm catalog={options.data.catalog} accounts={options.data.accounts} listings={options.data.listings} accountId={d.account.id} save={(input) => airbnb.createListing(input)} onDone={() => done('Added the listing')} onCancel={() => setForm(null)} />
-            </div>
-          )}
+
           <div className="stagger mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <StatTile label="Listings" value={d.listings.length} hint={`${d.listings.filter((l) => l.listing.status === 'active').length} live`} to="/airbnb" />
             <StatTile label="Bookings, 30 days" value={d.bookings30} to={`/bookings?source=${d.account.id}`} />

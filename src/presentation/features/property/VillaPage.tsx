@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CalendarPlus, ExternalLink, Pencil, Plus } from 'lucide-react'
-import { buildCatalog, CANCELLATION_LABEL, defaultKind, CANCELLATION_TEXT, DEPOSIT_LABEL, facilityLabel, mapLink, OPERATION_LABEL, propertyTerms, UNIT_KIND_LABEL, wholeRentalProblem, type UnitGroup, type Villa } from '@/domain/property'
+import { buildCatalog, CANCELLATION_LABEL, defaultKind, CANCELLATION_TEXT, DEPOSIT_LABEL, facilityLabel, mapLink, OPERATION_LABEL, propertyTerms, UNIT_KIND_LABEL, wholeRentalProblem, type Villa } from '@/domain/property'
 import { money, percent, plural } from '@/lib/format'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
@@ -9,6 +9,7 @@ import { useServices } from '../../hooks/useServices'
 import { Button } from '../../ui/Button'
 import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
+import { EditIcon } from '../../ui/EditIcon'
 import { Gate } from '../../ui/Gate'
 import { useAccess } from '../../hooks/useAccess'
 import { SectionsCard } from './SectionsCard'
@@ -18,8 +19,7 @@ import { EmptyState } from '../../ui/States'
 import { Switch } from '../../ui/Switch'
 import { useToast, type ToastInput } from '../../ui/useToast'
 import { BookingRows } from '../shared/BookingRows'
-import { GroupForm, UnitForm, VillaForm } from './forms'
-import { useUnitToast } from './unitToast'
+import { VillaForm } from './forms'
 import { UnitTable } from './UnitTable'
 import { PhotoGallery } from './PhotoGallery'
 import { VillaStockCard } from '../stock/VillaStockCard'
@@ -31,9 +31,7 @@ export default function VillaPage() {
   const { can } = useAccess()
   const resource = useResource(`property.villa:${id}`, () => property.villa(id), { keepPrevious: false })
   const [busy, setBusy] = useState<string | null>(null)
-  const [form, setForm] = useState<'villa' | 'group' | 'unit' | null>(null)
-  const [editGroup, setEditGroup] = useState<UnitGroup | null>(null)
-  const unitToast = useUnitToast()
+  const [form, setForm] = useState<'villa' | null>(null)
 
   function done(note: string | ToastInput) {
     toast(typeof note === 'string' ? { title: note } : note)
@@ -79,12 +77,12 @@ export default function VillaPage() {
                 <Button variant="card" aria-pressed={form === 'villa'} onClick={() => setForm(form === 'villa' ? null : 'villa')}>
                   <Pencil aria-hidden className="size-4" /> Edit {terms.place.toLowerCase()}
                 </Button>
-                <Button variant="card" aria-pressed={form === 'group'} onClick={() => setForm(form === 'group' ? null : 'group')}>
+                <Link to={`/property/room-types/new?villa=${d.villa.id}`} className={buttonStyles({ variant: 'card' })}>
                   <Plus aria-hidden className="size-4" /> Group
-                </Button>
-                <Button variant="accent" aria-pressed={form === 'unit'} onClick={() => setForm(form === 'unit' ? null : 'unit')}>
+                </Link>
+                <Link to={`/property/units/new?villa=${d.villa.id}`} className={buttonStyles({ variant: 'accent' })}>
                   <Plus aria-hidden className="size-4" /> {terms.unit}
-                </Button>
+                </Link>
               </>
             }
           />
@@ -93,16 +91,7 @@ export default function VillaPage() {
               <VillaForm initial={d.villa} catalog={buildCatalog(d.locations, [d.villa], [], [])} save={(input) => property.updateVilla(d.villa.id, input)} onDone={() => done(`Saved ${d.villa.name}`)} onCancel={() => setForm(null)} />
             </div>
           )}
-          {form === 'group' && (
-            <div className="mb-4">
-              <GroupForm villaId={d.villa.id} operation={d.villa.operation} save={(input) => property.createGroup(input)} onDone={() => done({ title: 'Added the group', description: 'The first unit you add to it starts its rate plan from the base price.' })} onCancel={() => setForm(null)} />
-            </div>
-          )}
-          {form === 'unit' && (
-            <div className="mb-4">
-              <UnitForm villa={d.villa} groups={d.groups.map((g) => g.group)} save={(input) => property.createUnit(input)} onDone={(saved) => done(unitToast(`Added the ${terms.unit.toLowerCase()}`, saved))} onCancel={() => setForm(null)} />
-            </div>
-          )}
+
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-4">
               <Card aria-label={d.villa.name}>
@@ -140,11 +129,7 @@ export default function VillaPage() {
 
               <Card aria-labelledby="groups-title">
                 <CardHeader id="groups-title" title={propertyTerms(d.villa).groups} />
-                {editGroup && (
-                  <div className="mb-4">
-                    <GroupForm initial={editGroup} villaId={d.villa.id} operation={d.villa.operation} save={(input) => property.updateGroup(editGroup.id, input)} onDone={() => { setEditGroup(null); done(`Saved ${editGroup.name}`) }} onCancel={() => setEditGroup(null)} />
-                  </div>
-                )}
+
                 {d.groups.length === 0 ? (
                   <EmptyState title="No groups">Every unit in this villa is booked on its own.</EmptyState>
                 ) : (
@@ -161,9 +146,7 @@ export default function VillaPage() {
                           </p>
                         </div>
                         <span className="hidden text-xs text-muted sm:block">{group.operatorAssigns ? 'Guests book the type; you assign the room' : group.interchangeable ? 'Bookings may move between these units' : 'Bookings stay on their unit'}</span>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${group.name}`} onClick={() => setEditGroup(editGroup?.id === group.id ? null : group)}>
-                          <Pencil aria-hidden className="size-4" />
-                        </Button>
+                        <EditIcon to={`/master/room-types/${group.id}`} name={group.name} />
                         <span className="flex items-center gap-2 text-xs text-muted">
                           <span aria-hidden>Swap</span>
                           <Switch label={`${group.name} interchangeable`} checked={group.interchangeable} disabled={busy === group.id} onChange={(on) => void toggleGroup(group.id, group.name, on, 'interchangeable')} />

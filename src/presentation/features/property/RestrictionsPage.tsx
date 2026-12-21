@@ -4,8 +4,10 @@ import { CalendarRange } from 'lucide-react'
 import { MAX_OVERBOOK } from '@/domain/overbooking'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
 import { CheckboxGrid } from '../../ui/CheckboxGrid'
 import { Input } from '../../ui/Field'
@@ -21,7 +23,7 @@ export default function RestrictionsPage() {
   const { stayRules } = useServices()
   const toast = useToast()
   const data = useResource('stayRules.overview', () => stayRules.overview())
-  const [bulk, setBulk] = useState(false)
+  const { sub, back } = useSubPage('/property/restrictions')
   const [groupIds, setGroupIds] = useState<string[]>([])
   const [limits, setLimits] = useState<Record<string, number>>({})
 
@@ -39,6 +41,32 @@ export default function RestrictionsPage() {
   if (!data.data) return <CardSkeleton lines={8} />
   const d = data.data
 
+  if (sub === 'new' && d.mayEdit)
+    return (
+      <>
+        <PageBar fallback="/property/restrictions" label="Stay restrictions" />
+        <RestrictionForm
+          title="Add one rule to several room types"
+          initial={EMPTY_RESTRICTION}
+          submitLabel="Add to the room types"
+          save={(draft) => stayRules.bulk({ ...draft, groupIds })}
+          onDone={() => {
+            toast({ title: `Added the rule to ${groupIds.length} room types` })
+            back()
+            setGroupIds([])
+            data.reload()
+          }}
+          onCancel={back}
+        >
+          {(errors) => (
+            <Field label="Room types" error={errors.groupIds}>
+              <CheckboxGrid name="bulk-types" options={d.groups.map((g) => ({ id: g.group.id, label: `${g.group.name}, ${g.villaName}` }))} selected={groupIds} onChange={setGroupIds} />
+            </Field>
+          )}
+        </RestrictionForm>
+      </>
+    )
+
   return (
     <>
       <PageBar
@@ -46,35 +74,14 @@ export default function RestrictionsPage() {
         label="Property"
         actions={
           d.mayEdit && (
-            <Button variant="accent" aria-pressed={bulk} onClick={() => setBulk((v) => !v)}>
+            <Link to="/property/restrictions/new" className={buttonStyles({ variant: 'accent' })}>
               <CalendarRange aria-hidden className="size-4" /> Bulk edit
-            </Button>
+            </Link>
           )
         }
       />
       <div className="space-y-4">
         <p className="max-w-2xl text-sm text-muted">New direct stays, changes of dates and group stays that break a restriction are refused; a villa manager can sell past them with a reason. Airbnb stays come in with a warning. Stays already booked keep their dates.</p>
-        {bulk && (
-          <RestrictionForm
-            title="Add one rule to several room types"
-            initial={EMPTY_RESTRICTION}
-            submitLabel="Add to the room types"
-            save={(draft) => stayRules.bulk({ ...draft, groupIds })}
-            onDone={() => {
-              toast({ title: `Added the rule to ${groupIds.length} room types` })
-              setBulk(false)
-              setGroupIds([])
-              data.reload()
-            }}
-            onCancel={() => setBulk(false)}
-          >
-            {(errors) => (
-              <Field label="Room types" error={errors.groupIds}>
-                <CheckboxGrid name="bulk-types" options={d.groups.map((g) => ({ id: g.group.id, label: `${g.group.name}, ${g.villaName}` }))} selected={groupIds} onChange={setGroupIds} />
-              </Field>
-            )}
-          </RestrictionForm>
-        )}
 
         <Card aria-labelledby="rst-all">
           <CardHeader id="rst-all" title="Stay restrictions" action={<span className="text-xs text-muted">{d.restrictions.length} rules</span>} />

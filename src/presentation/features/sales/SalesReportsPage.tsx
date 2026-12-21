@@ -51,7 +51,7 @@ export default function SalesReportsPage() {
               <Select compact tone="card" aria-label="Property" value={f.get('villa')} options={villaOptions(w, 'All properties')} onChange={(e) => f.set({ villa: e.target.value })} />
               <Select compact tone="card" aria-label="Segment" value={f.get('segment')} options={options(SEGMENT.map, 'All segments')} onChange={(e) => f.set({ segment: e.target.value })} />
               {w.me.position !== 'sales_executive' && <Select compact tone="card" aria-label="Owner" value={f.get('owner')} options={ownerOptions(w, 'All owners')} onChange={(e) => f.set({ owner: e.target.value })} />}
-              {w.may('saveSchedule') && <Link to={`/sales/schedules?new=1&report=${encodeURIComponent(SALES_REPORT[slug])}`} className={buttonStyles({ variant: 'card', className: 'ml-auto' })}><CalendarClock aria-hidden className="size-4" /> Schedule</Link>}
+              {w.may('saveSchedule') && <Link to={`/sales/schedules/new?report=${encodeURIComponent(SALES_REPORT[slug])}`} className={buttonStyles({ variant: 'card', className: 'ml-auto' })}><CalendarClock aria-hidden className="size-4" /> Schedule</Link>}
               <Button variant="card" onClick={() => window.print()}>
                 <Printer aria-hidden className="size-4" /> Print or save as PDF
               </Button>

@@ -6,6 +6,7 @@ import { EXPORT_FREE_ROWS } from '@/domain/sales/commands'
 import type { Resource } from '@/domain/sales/permissions'
 import type { CommandResult, SalesCommand, SalesCommands } from '@/domain/sales/commands'
 import { cn } from '@/lib/cn'
+import { StatusPill } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import type { ButtonVariant } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
@@ -15,6 +16,7 @@ import { Field, Textarea } from '../../ui/Form'
 import { Gate } from '../../ui/Gate'
 import { ListTable, type Column } from '../../ui/ListTable'
 import { EmptyState } from '../../ui/States'
+import { Switch } from '../../ui/Switch'
 import { TableToolbar, type Chip } from '../../ui/TableToolbar'
 import { FormValues, type FormField } from './formValues'
 import { useSales, type Filters, type SalesAct } from './useSales'
@@ -33,9 +35,6 @@ export function SalesPage({ children }: { children: (w: SalesWorkspace, act: Sal
 
 /** Shown on a form page to someone whose position cannot use it. */
 export const NotYours = ({ action }: { action: string }) => <EmptyState title="Not for your position">{`Someone in sales ${action}. You can read the records.`}</EmptyState>
-
-/** A record the reader cannot open: it does not exist, or someone outside their team owns it. */
-export const Missing = ({ what }: { what: string }) => <EmptyState title={`No such ${what}`}>It does not exist, or it belongs to a team or property outside your scope.</EmptyState>
 
 function Checks({ field: f, error }: { field: FormField; error?: string }) {
   const [on, setOn] = useState<readonly string[]>(f.values ?? [])
@@ -109,11 +108,13 @@ export function CommandForm<C extends SalesCommand>({ act, command, fields, inpu
   }
   return (
     <form key={round} onSubmit={onSubmit} noValidate className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {fields.map((f) => (
-          <FormControl key={f.name} field={f} id={`${uid}-${f.name}`} error={errors[f.name]} />
-        ))}
-      </div>
+      {fields.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {fields.map((f) => (
+            <FormControl key={f.name} field={f} id={`${uid}-${f.name}`} error={errors[f.name]} />
+          ))}
+        </div>
+      )}
       {children}
       {other && (
         <p role="alert" className="text-sm font-medium text-danger">
@@ -156,6 +157,21 @@ export function FoldCard({ title, hint, open = false, children }: { title: strin
     </Card>
   )
 }
+
+/** A setting that is on or off, with what it does. */
+export function Toggle({ label, hint, checked, onChange, disabled, className }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void; disabled?: boolean; className?: string }) {
+  return (
+    <div className={cn('flex items-center justify-between gap-4 py-2.5', className)}>
+      <div>
+        <p className="text-sm font-medium">{label}</p>
+        <p className="text-xs text-muted">{hint}</p>
+      </div>
+      <Switch label={label} checked={checked} onChange={onChange} disabled={disabled} />
+    </div>
+  )
+}
+
+export const OnOff = ({ on }: { on: boolean }) => <StatusPill tone={on ? 'success' : 'neutral'}>{on ? 'Active' : 'Switched off'}</StatusPill>
 
 export function Panel({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (

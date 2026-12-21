@@ -64,7 +64,7 @@ import { checkLeaveBalance, leaveBalances } from '@/domain/selfService'
  */
 /** Where the demo keeps its changes for the day; the seed is rebuilt on a new day or a new seed version. */
 export const DEMO_STORAGE_KEY = 'wit-demo-state'
-const SEED_VERSION = 34
+const SEED_VERSION = 35
 /** Wrong passwords in a row before a login locks. */
 const MAX_SIGN_INS = 3
 const failedSignIns = new Map<string, number>()

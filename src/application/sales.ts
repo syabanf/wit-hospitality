@@ -67,6 +67,7 @@ export function createSalesServices({ ports, today, catalog, allow, access, chec
       market: inScope(all.market),
       runs: inScope(all.runs),
       mappings: inScope(all.mappings),
+      templates: inScope(all.templates),
       mergeRequests: all.mergeRequests.filter((m) => accountIds.has(m.accountId) || accountIds.has(m.otherId)),
     }
     const hidden = (resource: Resource, keys: readonly (keyof SalesState)[]) => (flag(all.permits, me.position, resource, 'read') ? {} : Object.fromEntries(keys.map((k) => [k, []])))

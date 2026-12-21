@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
-import { Pencil, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { isSystemCategory, KIND_LABEL, type Category, type TransactionKind } from '@/domain/finance'
 import { cn } from '@/lib/cn'
 import { money, plural } from '@/lib/format'
@@ -9,8 +8,9 @@ import { useAccess } from '../../hooks/useAccess'
 import { useLayout } from '../../hooks/useLayout'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card, CardHeader } from '../../ui/Card'
+import { EditIcon } from '../../ui/EditIcon'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { Switch } from '../../ui/Switch'
@@ -18,7 +18,6 @@ import { useToast } from '../../ui/useToast'
 import { ListTable } from '../../ui/ListTable'
 import { ViewToggle } from '../../ui/ViewToggle'
 import { CategoryAccountsCard } from './CategoryAccountsCard'
-import { CategoryForm } from './CategoryForm'
 import { ProofRuleCard } from './ProofRuleCard'
 
 const categories = (n: number) => plural(n, 'category').replace('categorys', 'categories')
@@ -29,15 +28,8 @@ export default function CategoriesPage() {
   const { can } = useAccess()
   const toast = useToast()
   const data = useResource('finance.categories', () => finance.categories())
-  const [editing, setEditing] = useState<string | null>(null)
   const [layout, setLayout] = useLayout()
   const editable = can('master', 'edit')
-
-  function done(title: string) {
-    toast({ title })
-    setEditing(null)
-    data.reload()
-  }
 
   async function toggle(id: string, name: string, active: boolean) {
     try {
@@ -55,19 +47,13 @@ export default function CategoriesPage() {
   const villas = data.data.catalog.villas
   const total = (kind: TransactionKind) => list.filter((c) => c.kind === kind).reduce((s, c) => s + c.total30, 0)
   const mostUsed = [...list].sort((a, b) => b.count30 - a.count30)[0]
-  const current = editing && editing !== 'new' ? list.find((c) => c.id === editing) : undefined
 
   const activeSwitch = (c: Category) => (
     <span title={isSystemCategory(c.id) ? 'System category: always active' : undefined}>
       <Switch label={`${c.name} active`} checked={c.active} disabled={isSystemCategory(c.id) || !editable} onChange={(on) => void toggle(c.id, c.name, on)} />
     </span>
   )
-  const editButton = (c: Category) =>
-    editable && (
-      <Button size="icon-sm" variant="ghost" aria-label={`Edit ${c.name}`} aria-pressed={editing === c.id} onClick={() => setEditing(editing === c.id ? null : c.id)}>
-        <Pencil aria-hidden className="size-4" />
-      </Button>
-    )
+  const editButton = (c: Category) => editable && <EditIcon to={`/finance/categories/${c.id}`} name={c.name} />
   const scopeText = (c: Category) => (c.villaIds.length === 0 ? 'Every villa' : c.villaIds.map((id) => villas.find((v) => v.id === id)?.name ?? id).join(', '))
 
   return (
@@ -89,15 +75,12 @@ export default function CategoriesPage() {
         <div className="flex flex-wrap gap-2">
           <ViewToggle value={layout} onChange={setLayout} />
           {editable && (
-            <Button variant="accent" aria-pressed={editing === 'new'} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+            <Link to="/finance/categories/new" className={buttonStyles({ variant: 'accent' })}>
               <Plus aria-hidden className="size-4" /> Category
-            </Button>
+            </Link>
           )}
         </div>
       </div>
-      {(editing === 'new' || current) && (
-        <CategoryForm initial={current} villas={villas} save={(input) => (current ? finance.updateCategory(current.id, input) : finance.createCategory(input))} onDone={() => done(current ? `Saved ${current.name}` : 'Added the category')} onCancel={() => setEditing(null)} />
-      )}
       {layout === 'table' ? (
         <Card className="p-0" aria-labelledby="cat-table">
           <div className="p-5 pb-0">
@@ -107,7 +90,7 @@ export default function CategoriesPage() {
             label="Categories"
             rows={list}
             rowKey={(c) => c.id}
-            href={(c) => `/finance/transactions?category=${c.id}`}
+            href={(c) => `/finance/categories/${c.id}`}
             defaultSort={{ key: 'kind', dir: 'asc' }}
             empty={<EmptyState title="No categories" />}
             columns={[
@@ -117,7 +100,7 @@ export default function CategoriesPage() {
               { key: 'n', header: 'Entries 30d', align: 'right', cell: (c) => <span className="tabular">{c.count30}</span>, value: (c) => c.count30, hide: 'xl' },
               { key: 't', header: 'Total 30d', align: 'right', cell: (c) => <span className="font-semibold tabular">{money(c.total30)}</span>, value: (c) => c.total30 },
               { key: 'a', header: 'Active', align: 'right', cell: (c) => <span onClick={(e) => e.stopPropagation()}>{activeSwitch(c)}</span> },
-              { key: 'edit', header: '', align: 'right', cell: (c) => <span onClick={(e) => e.stopPropagation()}>{editButton(c)}</span> },
+              { key: 'edit', header: '', align: 'right', cell: editButton },
             ]}
             card={(c) => (
               <div className="flex items-center gap-3">
@@ -143,7 +126,7 @@ export default function CategoriesPage() {
                   .map((c) => (
                     <li key={c.id} className={cn('flex items-center gap-3 py-3 first:pt-0 last:pb-0', !c.active && 'opacity-60')}>
                       <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: seriesColor(c.slot) }} />
-                      <Link to={`/finance/transactions?category=${c.id}`} className="min-w-0 flex-1 hover:underline">
+                      <Link to={`/finance/categories/${c.id}`} className="min-w-0 flex-1 hover:underline">
                         <span className="block truncate text-sm font-medium">{c.name}</span>
                         <span className="block truncate text-xs text-muted">
                           {plural(c.count30, 'entry').replace('entrys', 'entries')} · {money(c.total30)} in 30 days · {scopeText(c)}

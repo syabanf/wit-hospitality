@@ -1,6 +1,6 @@
 import type { SalesWorkspace } from '@/application/sales'
 import type { ActivityInput, CampaignInput, GroupInput, OpportunityInput, ReviewInput, ScheduleInput } from '@/domain/sales/commands'
-import { CHANNEL, DEAL_TYPE, EVENT_TYPE, masterLabels, MEETING_LABEL, PLATFORM, PLATFORM_MAX, PRIORITY, SENTIMENT, type ActionPlan, type Activity, type ActivityType, type Campaign, type CampaignChannel, type Contact, type DealType, type EventType, type Opportunity, type Priority, type ReportSchedule, type Review, type ReviewPlatform, type SalesAccount, type SalesGroup, type SalesSegment, type Sentiment } from '@/domain/sales/model'
+import { CHANNEL, DEAL_TYPE, EVENT_TYPE, masterLabels, MEETING_LABEL, PLATFORM, PLATFORM_MAX, PRIORITY, SENTIMENT, type ActionPlan, type Activity, type ActivityType, type Campaign, type CampaignChannel, type Contact, type DealType, type EventType, type FunctionSpace, type MasterItem, type MasterKind, type Opportunity, type Priority, type ReportSchedule, type Review, type ReviewPlatform, type SalesAccount, type SalesGroup, type SalesSegment, type Sentiment } from '@/domain/sales/model'
 import { addDays } from '@/lib/dates'
 import type { FormField, FormValues } from './formValues'
 import { accountOptions, OBJECTIVE, options, SALES_REPORT, villaOptions } from './useSales'
@@ -132,3 +132,22 @@ export const scheduleFields = (w: SalesWorkspace, x?: ReportSchedule, report?: s
   { name: 'active', label: 'Switched on', type: 'switch', value: x?.active ?? true },
 ]
 export const readSchedule = (v: FormValues): ScheduleInput => ({ report: v.text('report'), villaId: v.text('villaId') || null, frequency: v.pick<ReportSchedule['frequency']>('frequency'), time: v.text('time'), format: v.pick<ReportSchedule['format']>('format'), recipients: v.text('recipients'), active: v.on('active') })
+
+export const spaceFields = (w: SalesWorkspace, x?: FunctionSpace): FormField[] => [
+  { name: 'name', label: 'Name', value: x?.name },
+  { name: 'villaId', label: 'Property', type: 'select', options: villaOptions(w), value: x?.villaId },
+  { name: 'capacity', label: 'Capacity, people', type: 'number', value: x?.capacity },
+  { name: 'active', label: 'Active', type: 'switch', value: x?.active ?? true },
+]
+export const readSpace = (v: FormValues, id: string | null) => ({ id, name: v.text('name'), villaId: v.text('villaId'), capacity: v.num('capacity'), active: v.on('active') })
+
+/** What the free value of each master list holds. */
+export const MASTER_VALUE: Record<MasterKind, string> = { season: 'Dates', comp_set: 'Property it competes with', segment: 'Note', source: 'Note', activity_type: 'Note', lost_reason: 'Note' }
+export const masterFields = (w: SalesWorkspace, kind: MasterKind, m?: MasterItem): FormField[] => [
+  { name: 'code', label: 'Code', value: m?.code },
+  { name: 'label', label: 'Label', value: m?.label },
+  { name: 'value', label: MASTER_VALUE[kind], value: m?.value },
+  { name: 'effective', label: 'Effective date', type: 'date', value: m?.effective ?? w.today },
+  { name: 'active', label: 'Active', type: 'switch', value: m?.active ?? true },
+]
+export const readMaster = (v: FormValues, kind: MasterKind, id: string | null) => ({ id, kind, code: v.text('code'), label: v.text('label'), value: v.text('value'), effective: v.text('effective'), active: v.on('active') })

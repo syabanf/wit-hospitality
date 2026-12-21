@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Plus } from 'lucide-react'
 import type { ServiceRequestView } from '@/application/views'
 import { clockLabel, SERVICE_KIND_LABEL, SERVICE_KINDS, SERVICE_STATUS_LABEL, SERVICE_STATUSES, type ServiceKind, type ServiceStatus } from '@/domain/roomService'
@@ -8,9 +8,12 @@ import { money } from '@/lib/format'
 import { useLayout } from '../../hooks/useLayout'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill, Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
+import { PageBar } from '../../ui/PageBar'
 import { TableToolbar } from '../../ui/TableToolbar'
 import { Input, Select } from '../../ui/Field'
 import { ListTable } from '../../ui/ListTable'
@@ -37,21 +40,20 @@ export default function ServicesPage() {
   const status = (FILTERS.find((f) => f === params.get('status')) ?? 'all') as StatusFilter
   const kind = (SERVICE_KINDS.find((k) => k === params.get('kind')) ?? '') as ServiceKind | ''
   const query = params.get('q') ?? ''
-  const creating = params.get('new') === '1'
+  const { sub, back } = useSubPage('/services')
   const from = params.get('from') ?? undefined
   const to = params.get('to') ?? undefined
   const [busy, setBusy] = useState<string | null>(null)
 
-  function update(next: Partial<{ status: StatusFilter; kind: string; q: string; new: string; from: string; to: string }>) {
+  function update(next: Partial<{ status: StatusFilter; kind: string; q: string; from: string; to: string }>) {
     const search = new URLSearchParams(params)
-    const merged = { status, kind, q: query, new: creating ? '1' : '', from: from ?? '', to: to ?? '', ...next }
+    const merged = { status, kind, q: query, from: from ?? '', to: to ?? '', ...next }
     if (merged.status === 'all') search.delete('status')
     else search.set('status', merged.status)
-    for (const key of ['kind', 'q', 'new', 'from', 'to'] as const) {
+    for (const key of ['kind', 'q', 'from', 'to'] as const) {
       if (merged[key]) search.set(key, merged[key])
       else search.delete(key)
     }
-    if (!merged.new) search.delete('booking')
     search.delete('page')
     setParams(search, { replace: true })
   }
@@ -74,18 +76,10 @@ export default function ServicesPage() {
   const d = data.data
   const rows = service.filter(d.list, { status, kind: kind || 'all', query, from, to })
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">Towels, cleaning, repairs, laundry and transfers per unit. Start a request when someone takes it; mark it done and record the charge.</p>
-        <div className="flex flex-wrap gap-2">
-          <ViewToggle value={layout} onChange={setLayout} cardsLabel="Board" />
-          <Button variant="accent" aria-pressed={creating} onClick={() => update({ new: creating ? '' : '1' })}>
-            <Plus aria-hidden className="size-4" /> New request
-          </Button>
-        </div>
-      </div>
-      {creating && options.data && (
+  if (sub === 'new' && options.data)
+    return (
+      <>
+        <PageBar fallback="/services" label="Requests" />
         <Card as="div" aria-label="New request">
           <p className="mb-4 text-lg font-semibold tracking-tight">New request</p>
           <RequestForm
@@ -96,13 +90,27 @@ export default function ServicesPage() {
             save={(input) => service.create(input)}
             onDone={() => {
               toast({ title: 'Request created', description: 'It is open for the team.' })
-              update({ new: '' })
+              back()
               data.reload()
             }}
-            onCancel={() => update({ new: '' })}
+            onCancel={back}
           />
         </Card>
-      )}
+      </>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-xl text-sm text-muted">Towels, cleaning, repairs, laundry and transfers per unit. Start a request when someone takes it; mark it done and record the charge.</p>
+        <div className="flex flex-wrap gap-2">
+          <ViewToggle value={layout} onChange={setLayout} cardsLabel="Board" />
+          <Link to="/services/new" className={buttonStyles({ variant: 'accent' })}>
+            <Plus aria-hidden className="size-4" /> New request
+          </Link>
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label="Open" value={d.open} hint="Waiting for someone" active={status === 'open'} onClick={() => update({ status: status === 'open' ? 'all' : 'open' })} />
         <StatTile label="In progress" value={d.inProgress} hint="Being handled" active={status === 'in_progress'} onClick={() => update({ status: status === 'in_progress' ? 'all' : 'in_progress' })} />

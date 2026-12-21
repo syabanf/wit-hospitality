@@ -22,7 +22,7 @@ const CELLS: Record<Resource, Partial<Record<Permit, readonly SalesCommand[]>>> 
   },
   pipeline: {
     create: ['createOpportunity'],
-    update: ['recordAvailability', 'sendProposal', 'negotiate', 'holdOption', 'winOpportunity', 'loseOpportunity', 'editOpportunity', 'deleteOpportunity'],
+    update: ['recordAvailability', 'saveQuote', 'sendProposal', 'negotiate', 'holdOption', 'winOpportunity', 'loseOpportunity', 'editOpportunity', 'deleteOpportunity'],
     approve: ['decideDiscount'],
   },
   groups: {
@@ -38,7 +38,7 @@ const CELLS: Record<Resource, Partial<Record<Permit, readonly SalesCommand[]>>> 
     update: ['resolveAlert', 'acknowledgeAlert', 'escalateAlert', 'completeActionPlan', 'editActionPlan', 'deleteActionPlan', 'editSchedule', 'deleteSchedule', 'toggleSchedule', 'runSchedule'],
     approve: ['reassignAlert'],
   },
-  admin: { update: ['saveTargets', 'saveSettings', 'saveSeat', 'saveSpace', 'saveMaster', 'deleteMaster', 'deleteSpace', 'deleteSeat', 'syncConnector', 'retryRun', 'saveMapping', 'deleteMapping'] },
+  admin: { update: ['saveTargets', 'saveSettings', 'saveSeat', 'saveSpace', 'saveMaster', 'deleteMaster', 'deleteSpace', 'deleteSeat', 'syncConnector', 'retryRun', 'saveMapping', 'deleteMapping', 'saveTemplate', 'setDefaultTemplate', 'deleteTemplate'] },
 }
 const CELL_OF = new Map(RESOURCE.keys.flatMap((r) => PERMIT.keys.flatMap((a) => (CELLS[r][a] ?? []).map((c) => [c, `${r}|${a}`] as const))))
 export const commandsOf = (resource: Resource, permit: Permit) => CELLS[resource][permit] ?? []

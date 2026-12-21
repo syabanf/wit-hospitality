@@ -1,5 +1,6 @@
 import type { Attachment } from '../attachment'
 import type { IsoDate } from '@/lib/dates'
+import type { Quote, QuoteDocument, QuoteTemplate } from './quotation'
 
 /**
  * Sales and marketing: companies and their contacts, sales activities, the pipeline, groups and
@@ -188,7 +189,9 @@ export interface Opportunity {
   stage: Stage
   stageSince: IsoDate
   availability: { status: Availability; free: number; alternatives: string; note: string; at: string } | null
-  proposals: { version: number; at: string; by: string; value: number; file: Attachment | null }[]
+  /** The quotation being written; null while the offer lives in a file of its own. */
+  quote: Quote | null
+  proposals: { version: number; at: string; by: string; value: number; file: Attachment | null; document: QuoteDocument | null }[]
   terms: { rate: number; inclusions: string; payment: string } | null
   discount: { pct: number; reason: string; status: 'pending' | 'approved' | 'rejected'; decidedBy: string | null } | null
   optionDate: IsoDate | null
@@ -644,6 +647,7 @@ export interface SalesState {
   runs: IntegrationRun[]
   mappings: IntegrationMapping[]
   mergeRequests: MergeRequest[]
+  templates: QuoteTemplate[]
   /** Cells of the permission matrix that differ from the flow, by position and `resource|permit`. */
   permits: Partial<Record<Position, Record<string, boolean>>>
   scopes: Partial<Record<Position, 'own' | 'team' | 'all'>>

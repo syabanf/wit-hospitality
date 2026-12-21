@@ -5,7 +5,7 @@ import { seedSales } from '../mock/data/sales'
 import { createSalesAdapter } from '../salesAdapter'
 
 /** The number goes up when the stored shape changes, so an older copy is not read. */
-const KEY = 'wit-sales-state-4'
+const KEY = 'wit-sales-state-5'
 
 /**
  * The Go API has no sales endpoints yet, so the console keeps sales in this browser: the demo

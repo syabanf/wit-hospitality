@@ -8,9 +8,10 @@ import { addDays, daysBetween, shortDay, startOfWeek } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { moneyCompact } from '@/lib/format'
 import { StatusPill } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { Input } from '../../ui/Field'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { ViewToggle } from '../../ui/ViewToggle'
 import { CommandForm, Panel, SalesPage, SalesTable } from './kit'
@@ -18,10 +19,12 @@ import { campaignFields, readCampaign } from './recordFields'
 import { CampaignActions } from './records'
 import { FunnelChart, SpendChart } from './salesCharts'
 import { CAMPAIGN_TONE, OBJECTIVE, options, roas, useFilters, villaOptions } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 /** S23: campaigns with their budget and what they brought back. */
 export default function CampaignsPage() {
   const f = useFilters()
+  const { sub } = useSubPage('/sales/campaigns')
   const navigate = useNavigate()
   return (
     <SalesPage>
@@ -33,17 +36,10 @@ export default function CampaignsPage() {
         const sum = (list: readonly Campaign[], key: 'spend' | 'revenue' | 'pipeline') => list.reduce((n, c) => n + figures(c)[key], 0)
         const booking = base.filter((c) => c.objective === 'booking')
         const calendar = f.get('view') === 'calendar'
-        return (
-          <div className="space-y-4">
-            <div className="flex flex-wrap justify-end gap-2">
-              <ViewToggle value={calendar ? 'cards' : 'table'} cardsLabel="Calendar" onChange={(v) => f.set({ view: v === 'cards' ? 'calendar' : '' })} />
-              {w.may('createCampaign') && (
-                <Button variant="accent" onClick={() => f.set({ new: f.get('new') ? '' : '1' })}>
-                  <Plus aria-hidden className="size-4" /> New campaign
-                </Button>
-              )}
-            </div>
-            {f.get('new') === '1' && w.may('createCampaign') && (
+        if (sub === 'new' && w.may('createCampaign'))
+          return (
+            <>
+              <PageBar fallback="/sales/campaigns" label="Campaigns" />
               <Panel title="Plan a campaign">
                 <CommandForm
                   act={act}
@@ -55,7 +51,18 @@ export default function CampaignsPage() {
                   input={readCampaign}
                 />
               </Panel>
-            )}
+            </>
+          )
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap justify-end gap-2">
+              <ViewToggle value={calendar ? 'cards' : 'table'} cardsLabel="Calendar" onChange={(v) => f.set({ view: v === 'cards' ? 'calendar' : '' })} />
+              {w.may('createCampaign') && (
+                <Link to="/sales/campaigns/new" className={buttonStyles({ variant: 'accent' })}>
+                  <Plus aria-hidden className="size-4" /> New campaign
+                </Link>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <StatTile label="Running" value={base.filter((c) => c.status === 'running').length} hint="Live now" active={status === 'running'} onClick={() => f.set({ status: status === 'running' ? '' : 'running' })} />
               <StatTile label="Ad spend" value={moneyCompact(sum(base, 'spend'))} hint={`Of ${moneyCompact(base.reduce((n, c) => n + c.budget, 0))} budget`} />

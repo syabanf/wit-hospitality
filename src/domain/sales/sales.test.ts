@@ -67,8 +67,8 @@ describe('accounts', () => {
 
 describe('activities and scope', () => {
   it('asks a visit for a check-in, then opens a deal on Opportunity', () => {
-    const { id } = run('budi', 'planActivity', { type: 'visit', accountId: 'sac-1', contactId: null, at: `${TODAY}T10:00`, objective: 'Rates 2027' })
-    const result = { id, outcome: 'opportunity' as const, result: 'Wants a new rate', action: 'Send offer', due: addDays(TODAY, 1) }
+    const { id } = run('budi', 'planActivity', { type: 'visit', accountId: 'sac-1', contactId: null, at: `${TODAY}T10:00`, objective: 'Rates 2027', priority: 'normal' })
+    const result = { id, outcome: 'opportunity' as const, result: 'Wants a new rate', action: 'Send offer', due: addDays(TODAY, 1), time: '10:00' }
     expect(() => run('budi', 'logOutcome', result)).toThrow(/Check in/)
     run('budi', 'checkIn', { id, lat: -8.65, lng: 115.13, photo: file })
     const before = s.opportunities.length
@@ -82,7 +82,7 @@ describe('activities and scope', () => {
   })
   it('refuses work on a colleague’s account and lets the owner position run nothing', () => {
     const theirs = s.accounts.find((a) => a.ownerId === 'seat-maya')!
-    expect(() => run('budi', 'addContact', { id: theirs.id, name: 'A B', position: 'HR', email: 'a@b.example', phone: '' })).toThrow(/team/)
+    expect(() => run('budi', 'addContact', { id: theirs.id, name: 'A B', position: 'HR', email: 'a@b.example', phone: '', birthday: null })).toThrow(/team/)
     expect(mayRun({ position: 'owner' as Position }, 'createLead')).toBe(false)
   })
 })

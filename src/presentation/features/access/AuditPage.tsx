@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { ChevronDown, ChevronUp, Search } from 'lucide-react'
-import { AUDIT_ACTION_LABEL, AUDIT_ACTIONS, ROLE_LABEL, type AuditAction, type AuditEntry } from '@/domain/access'
+import { ChevronUp, Search } from 'lucide-react'
+import { AUDIT_ACTION_LABEL, AUDIT_ACTIONS, ROLE_LABEL, type AuditAction } from '@/domain/access'
 import { addDays, eachDay, shortDay } from '@/lib/dates'
 import { ColumnChart } from '../../charts/ColumnChart'
 import { seriesColor } from '../../charts/colors'
@@ -23,33 +22,11 @@ const ACTION_SLOT: Record<AuditAction, number> = { create: 3, update: 2, delete:
 
 type ActionChip = AuditAction | 'all'
 
-const fmt = (v: unknown) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? ''))
-
-function Diff({ entry }: { entry: AuditEntry }) {
-  const keys = [...new Set([...Object.keys(entry.before ?? {}), ...Object.keys(entry.after ?? {})])]
-  if (keys.length === 0) return <p className="text-xs text-muted">No field values were recorded for this change.</p>
-  return (
-    <dl className="grid grid-cols-[auto_1fr_1fr] gap-x-4 gap-y-1 text-xs">
-      <dt className="font-semibold text-muted">Field</dt>
-      <dt className="font-semibold text-muted">Before</dt>
-      <dt className="font-semibold text-muted">After</dt>
-      {keys.map((k) => (
-        <div key={k} className="contents">
-          <dt className="text-muted">{k}</dt>
-          <dd className="min-w-0 break-words">{fmt(entry.before?.[k])}</dd>
-          <dd className="min-w-0 font-medium break-words">{fmt(entry.after?.[k])}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 /** Every create, edit, status change, approval and sign-in, newest first, with before and after values. */
 export default function AuditPage() {
   const { access, clock } = useServices()
   const data = useResource('access.audit', () => access.audit())
   const [params, setParams] = useSearchParams()
-  const [open, setOpen] = useState<string | null>(null)
   const action = (AUDIT_ACTIONS.find((a) => a === params.get('action')) ?? 'all') as ActionChip
   const entity = params.get('entity') ?? ''
   const userId = params.get('user') ?? ''
@@ -73,7 +50,6 @@ export default function AuditPage() {
   const rows = access.filterAudit(d.entries, { action, entity: entity || undefined, userId: userId || undefined, query, from, to })
   const today = clock.today()
   const count = (a: AuditAction) => d.entries.filter((e) => e.action === a).length
-  const detail = open ? rows.find((e) => e.id === open) : undefined
   const days = eachDay(addDays(today, -13), addDays(today, 1))
   const perDay = days.map((date) => ({ key: date, label: shortDay(date).replace(/^\w+ /, ''), value: d.entries.filter((e) => e.at.startsWith(date) && (action === 'all' || e.action === action)).length }))
   const dayPicked = from && from === to && days.includes(from) ? from : null
@@ -128,24 +104,11 @@ export default function AuditPage() {
           active={action !== 'all' || !!entity || !!userId || !!query || !!from || !!to}
           onClear={() => setParams({}, { replace: true })}
         />
-        {detail && (
-          <div className="border-b border-line bg-raised/60 px-5 py-4">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="min-w-0 truncate text-sm font-medium">
-                {detail.summary} <span className="text-muted">· {detail.userName}, {shortDay(detail.at.slice(0, 10))} {timeOf(detail.at)}</span>
-              </p>
-              <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>
-                <ChevronUp aria-hidden className="size-3.5" /> Close
-              </Button>
-            </div>
-            <Diff entry={detail} />
-          </div>
-        )}
         <ListTable
           label="Audit trail"
           rows={rows}
           rowKey={(e) => e.id}
-          href={() => `/access/audit?${params.toString()}`}
+          href={(e) => `/access/audit/${e.id}`}
           exportName="audit-trail"
           exportDate={today}
           empty={<EmptyState title="Nothing matches">Widen the dates or clear a filter.</EmptyState>}
@@ -155,19 +118,6 @@ export default function AuditPage() {
             { key: 'action', header: 'Action', cell: (e) => <StatusPill tone={AUDIT_TONE[e.action]}>{AUDIT_ACTION_LABEL[e.action]}</StatusPill>, value: (e) => AUDIT_ACTION_LABEL[e.action] },
             { key: 'entity', header: 'Record', cell: (e) => <span className="whitespace-nowrap"><span className="text-muted">{e.entity.replace(/-/g, ' ')}</span> <span className="font-mono text-xs">{e.entityId}</span></span>, value: (e) => `${e.entity} ${e.entityId}`, hide: 'lg' },
             { key: 'summary', header: 'Summary', cell: (e) => <span className="line-clamp-2">{e.summary}</span>, value: (e) => e.summary },
-            {
-              key: 'diff',
-              header: '',
-              align: 'right',
-              cell: (e) =>
-                e.before || e.after ? (
-                  <span onClick={(ev) => ev.stopPropagation()}>
-                    <Button size="sm" variant="ghost" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
-                      Values {open === e.id ? <ChevronUp aria-hidden className="size-3.5" /> : <ChevronDown aria-hidden className="size-3.5" />}
-                    </Button>
-                  </span>
-                ) : null,
-            },
           ]}
           card={(e) => (
             <div className="flex items-start gap-3">

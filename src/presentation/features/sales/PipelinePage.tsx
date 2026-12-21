@@ -7,7 +7,9 @@ import { addMonths, fullDay, longMonth, shortDay } from '@/lib/dates'
 import { moneyCompact, percent, plural } from '@/lib/format'
 import { StatusPill, Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Select } from '../../ui/Field'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { ViewToggle } from '../../ui/ViewToggle'
 import { EmptyState } from '../../ui/States'
@@ -16,12 +18,14 @@ import { dealFields, readDeal } from './recordFields'
 import { DealActions } from './records'
 import { ForecastChart, LostChart, StageChart, WinRateChart } from './salesCharts'
 import { accountOptions, options, ownerOptions, STAGE_TONE, useFilters, villaOptions, type Filters, type SalesAct } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0)
 
 /** S11: open deals by stage as a board or a list, the forecast, and why deals were lost. */
 export default function PipelinePage() {
   const f = useFilters()
+  const { sub } = useSubPage('/sales/pipeline')
   const navigate = useNavigate()
   return (
     <SalesPage>
@@ -44,6 +48,15 @@ export default function PipelinePage() {
           { name: 'type', label: 'Type', options: options(DEAL_TYPE.map, 'All types') },
           { name: 'close', label: 'Expected close', options: [{ value: '', label: 'Any close date' }, ...months.map((m) => ({ value: m.slice(0, 7), label: longMonth(m) }))] },
         ]
+        if (sub === 'new' && w.may('createOpportunity'))
+          return (
+            <>
+              <PageBar fallback="/sales/pipeline" label="Pipeline" />
+              <Panel title="New deal">
+                <DealForm w={w} act={act} account={f.get('account')} onDone={(id) => navigate(`/sales/pipeline/${id}`)} />
+              </Panel>
+            </>
+          )
         return (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -52,16 +65,11 @@ export default function PipelinePage() {
                 Lost deals
               </Button>
               {w.may('createOpportunity') && (
-                <Button variant="accent" onClick={() => f.set({ new: f.get('new') ? '' : '1', account: '' })}>
+                <Link to="/sales/pipeline/new" className={buttonStyles({ variant: 'accent' })}>
                   <Plus aria-hidden className="size-4" /> New deal
-                </Button>
+                </Link>
               )}
             </div>
-            {f.get('new') === '1' && w.may('createOpportunity') && (
-              <Panel title="New deal">
-                <DealForm w={w} act={act} account={f.get('account')} onDone={(id) => navigate(`/sales/pipeline/${id}`)} />
-              </Panel>
-            )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <StatTile label="Open pipeline" value={moneyCompact(sum(open.map((o) => o.value)))} hint={plural(open.length, 'deal')} onClick={() => f.set({ view: 'list', status: 'open' })} />
               <StatTile label="Weighted forecast" value={moneyCompact(sum(open.map((o) => weighted(o, w.settings))))} hint="Value times the chance of each stage" onClick={() => f.set({ view: 'list', status: 'open' })} />

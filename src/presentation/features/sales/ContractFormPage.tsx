@@ -8,8 +8,9 @@ import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { Input, Select } from '../../ui/Field'
 import { PageBar } from '../../ui/PageBar'
+import { Missing } from '../../ui/States'
 import type { FormField, FormValues } from './formValues'
-import { CommandForm, Missing, NotYours, SalesPage } from './kit'
+import { CommandForm, NotYours, SalesPage } from './kit'
 import { accountOptions, options, roomTypeOptions, villaOptions, type SalesAct } from './useSales'
 
 /** S21, the draft: dates, commitment, rate lines, terms and the price justification the approvers read. */

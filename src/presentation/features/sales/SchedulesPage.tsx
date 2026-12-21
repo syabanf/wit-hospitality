@@ -1,36 +1,43 @@
+import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { nextRun } from '@/domain/sales/figures'
 import { fullDay } from '@/lib/dates'
 import { StatusPill, Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
+import { PageBar } from '../../ui/PageBar'
 import { when } from '../relations/shared'
 import { CommandButton, CommandForm, Panel, SalesPage, SalesTable } from './kit'
 import { FORMAT, FREQUENCY, readSchedule, scheduleFields } from './recordFields'
 import { ScheduleActions } from './records'
 import { RowButtons } from './actions'
 import { useFilters, villaOptions } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 /** S28: who should get which report and when. The console sends no email, so every delivery is a simulation. */
 export default function SchedulesPage() {
   const f = useFilters()
+  const { sub, back } = useSubPage('/sales/schedules')
   return (
     <SalesPage>
       {(w, act) => {
         const base = w.schedules.filter((s) => (!f.get('villa') || s.villaId === f.get('villa')))
         const status = f.get('status')
         const rows = base.filter((s) => !status || s.active === (status === 'on'))
-        const adding = f.get('new') === '1'
+        if (sub === 'new' && w.may('saveSchedule'))
+          return (
+            <>
+              <PageBar fallback="/sales/schedules" label="Report schedules" />
+              <Panel title="New schedule">
+                <CommandForm act={act} command="saveSchedule" submit="Save schedule" done="Schedule saved" fields={scheduleFields(w, undefined, f.get('report') || undefined)} input={readSchedule} onDone={back} />
+              </Panel>
+            </>
+          )
         return (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1 rounded-card bg-warning-soft p-4 text-sm">No email leaves the console. A test run writes a line in the delivery log.</p>
-              {w.may('saveSchedule') && <Button variant="accent" aria-expanded={adding} onClick={() => f.set({ new: adding ? '' : '1' })}><Plus aria-hidden className="size-4" /> Schedule</Button>}
+              {w.may('saveSchedule') && <Link to="/sales/schedules/new" className={buttonStyles({ variant: 'accent' })}><Plus aria-hidden className="size-4" /> Schedule</Link>}
             </div>
-            {adding && w.may('saveSchedule') && (
-              <Panel title="New schedule">
-                <CommandForm act={act} command="saveSchedule" submit="Save schedule" done="Schedule saved" fields={scheduleFields(w, undefined, f.get('report') || undefined)} input={readSchedule} onDone={() => f.set({ new: '', report: '' })} />
-              </Panel>
-            )}
             <SalesTable
               label="Report schedules"
               f={f}

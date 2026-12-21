@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Plus, Search } from 'lucide-react'
 import { LEAVE_KIND_LABEL, LEAVE_KINDS, REQUEST_STATUS_LABEL, REQUEST_STATUSES, type LeaveKind, type RequestStatus } from '@/domain/hr'
 import { shortDay } from '@/lib/dates'
@@ -6,14 +7,17 @@ import { plural } from '@/lib/format'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { DateRangeFilter } from '../../ui/DateRangeFilter'
 import { Input, Select } from '../../ui/Field'
 import { Field, Textarea } from '../../ui/Form'
 import { fieldErrors } from '../../ui/fieldErrors'
 import { ListTable } from '../../ui/ListTable'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { TableToolbar } from '../../ui/TableToolbar'
@@ -32,7 +36,7 @@ export default function LeavePage() {
   const data = useResource('hr.leaves', () => hr.leaves())
   const { values, set, clear, active } = useFilters(['status', 'employee', 'q', 'from', 'to'] as const)
   const status = (CHIPS.find((c) => c === values.status) ?? 'all') as StatusFilter
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/hr/leave')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
 
@@ -44,7 +48,7 @@ export default function LeavePage() {
     try {
       const l = await hr.requestLeave({ employeeId: String(f.get('employee') ?? ''), kind: f.get('kind') as LeaveKind, from: String(f.get('from') ?? ''), to: String(f.get('to') ?? ''), reason: String(f.get('reason') ?? '') })
       toast({ title: `Requested ${l.number}`, description: `${plural(l.days, 'day')} of ${LEAVE_KIND_LABEL[l.kind].toLowerCase()}` })
-      setAdding(false)
+      back()
       data.reload()
     } catch (error) {
       setErrors(fieldErrors(error))
@@ -60,17 +64,10 @@ export default function LeavePage() {
   const pending = d.rows.filter((r) => r.status === 'pending')
   const approver = can('hr', 'approve')
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">Annual, sick, permission and unpaid leave. Annual leave is checked against the days left this year; approved days land in attendance.</p>
-        {can('hr', 'create') && (
-          <Button variant="accent" aria-pressed={adding} onClick={() => setAdding((v) => !v)}>
-            <Plus aria-hidden className="size-4" /> Request leave
-          </Button>
-        )}
-      </div>
-      {adding && (
+  if (sub === 'new')
+    return (
+      <>
+        <PageBar fallback="/hr/leave" label="Leave" />
         <Card as="div" aria-label="Request leave">
           <form onSubmit={(e) => void add(e)} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Field label="Employee" htmlFor="lv-emp" error={errors.employeeId}>
@@ -92,13 +89,25 @@ export default function LeavePage() {
               <Button type="submit" variant="accent" loading={saving}>
                 Submit
               </Button>
-              <Button variant="soft" onClick={() => setAdding(false)}>
+              <Button variant="soft" onClick={back}>
                 Cancel
               </Button>
             </div>
           </form>
         </Card>
-      )}
+      </>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-xl text-sm text-muted">Annual, sick, permission and unpaid leave. Annual leave is checked against the days left this year; approved days land in attendance.</p>
+        {can('hr', 'create') && (
+          <Link to="/hr/leave/new" className={buttonStyles({ variant: 'accent' })}>
+            <Plus aria-hidden className="size-4" /> Request leave
+          </Link>
+        )}
+      </div>
       <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Pending" value={pending.length} hint={`${plural(pending.reduce((s, r) => s + r.days, 0), 'day')} asked`} active={status === 'pending'} onClick={() => set({ status: status === 'pending' ? '' : 'pending' })} />
         <StatTile label="Approved" value={d.rows.filter((r) => r.status === 'approved').length} active={status === 'approved'} onClick={() => set({ status: status === 'approved' ? '' : 'approved' })} />

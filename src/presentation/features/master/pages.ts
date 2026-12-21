@@ -24,4 +24,18 @@ export const MASTER_PAGES: readonly MasterPageDef[] = [
   { kind: 'shifts', to: '/master/shifts', label: 'Shifts', icon: Clock, blurb: 'Working hours on the roster' },
 ]
 
-export const masterPageFor = (pathname: string) => MASTER_PAGES.find((p) => pathname === p.to || pathname.startsWith(`${p.to}/`)) ?? null
+/** The same tables as Property, Airbnb and Finance reach them, for people without the Master data menu. */
+const ELSEWHERE: Readonly<Record<string, string>> = {
+  '/property/locations': '/master/locations',
+  '/property/villas': '/master/villas',
+  '/property/room-types': '/master/room-types',
+  '/property/units': '/master/units',
+  '/airbnb/accounts': '/master/airbnb-accounts',
+  '/airbnb/listings': '/master/listings',
+}
+
+export function masterPageFor(pathname: string) {
+  const table = pathname.split('/').slice(0, 3).join('/')
+  const to = ELSEWHERE[table] ?? table
+  return MASTER_PAGES.find((p) => p.to === to) ?? null
+}

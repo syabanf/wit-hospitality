@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { MODULES } from '@/domain/access'
 import { fixedClock } from '@/infrastructure/clock'
 import { createMockPorts } from '@/infrastructure/mock'
-import { GUIDE, GUIDE_CONNECTIONS, GUIDE_FLOWS, STATE_MACHINES, guideFlow, guideLinks } from './guide'
+import { GUIDE, GUIDE_CONNECTIONS, GUIDE_FLOWS, STATE_MACHINES, guideFlow, guideFor, guideLinks } from './guide'
 import { REPORTS } from './reports'
 import { createServices } from './services'
 
@@ -37,6 +37,14 @@ describe('guide', () => {
 
   it.each(guideLinks())('links %s to a real route', (link) => {
     expect(patterns.some((p) => matches(link, p))).toBe(true)
+  })
+
+  it.each([['/', '/'], ['/sales/alerts/cutoff', '/sales'], ['/hr/kpi/new', '/hr'], ['/stock/items/x', '/stock']])('opens the guide of %s', (path, to) => {
+    expect(guideFor(path)?.to).toBe(to)
+  })
+
+  it('has no guide for an unknown address', () => {
+    expect(guideFor('/nowhere')).toBeUndefined()
   })
 
   it('covers every permission module', () => {

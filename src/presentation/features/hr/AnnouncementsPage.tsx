@@ -1,18 +1,18 @@
-import { useState, type FormEvent } from 'react'
-import { Megaphone, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react'
-import type { Announcement, AnnouncementInput } from '@/domain/people'
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { Megaphone, Pin, Plus, Search, Trash2 } from 'lucide-react'
+import type { Announcement } from '@/domain/people'
 import { shortDay } from '@/lib/dates'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
 import { Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
+import { EditIcon } from '../../ui/EditIcon'
 import { Input, Select } from '../../ui/Field'
-import { Field, Textarea } from '../../ui/Form'
-import { fieldErrors } from '../../ui/fieldErrors'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
-import { Switch } from '../../ui/Switch'
 import { TableToolbar } from '../../ui/TableToolbar'
 import { useToast } from '../../ui/useToast'
 import { useFilters } from './useFilters'
@@ -24,28 +24,7 @@ export default function AnnouncementsPage() {
   const toast = useToast()
   const data = useResource('people.announcements', () => people.announcements())
   const { values, set, clear, active } = useFilters(['q', 'villa', 'pinned'] as const)
-  const [editing, setEditing] = useState<{ id: string | null; pinned: boolean } | null>(null)
-  const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
-
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (!editing) return
-    const f = new FormData(e.currentTarget)
-    const input: AnnouncementInput = { title: String(f.get('title') ?? ''), body: String(f.get('body') ?? ''), pinned: editing.pinned, villaId: String(f.get('villa') ?? '') || null }
-    setBusy('save')
-    setErrors({})
-    try {
-      const a = editing.id ? await people.updateAnnouncement(editing.id, input) : await people.createAnnouncement(input)
-      toast({ title: editing.id ? 'Notice saved' : 'Notice published', description: a.title })
-      setEditing(null)
-      data.reload()
-    } catch (error) {
-      setErrors(fieldErrors(error))
-    } finally {
-      setBusy(null)
-    }
-  }
 
   async function remove(a: Announcement) {
     setBusy(a.id)
@@ -63,7 +42,6 @@ export default function AnnouncementsPage() {
   if (data.status === 'error' && !data.data) return <ErrorState error={data.error} onRetry={data.reload} />
   if (!data.data) return <CardSkeleton lines={6} />
   const d = data.data
-  const current = editing?.id ? d.announcements.find((a) => a.id === editing.id) : undefined
   const villaName = (id: string | null) => (id ? (d.catalog.villas.find((v) => v.id === id)?.name ?? id) : 'Everyone')
   const q = values.q.trim().toLowerCase()
   const rows = d.announcements.filter((a) => (!q || [a.title, a.body, a.by].some((v) => v.toLowerCase().includes(q))) && (!values.villa || (values.villa === 'all' ? a.villaId === null : a.villaId === values.villa)) && (!values.pinned || a.pinned))
@@ -73,38 +51,11 @@ export default function AnnouncementsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted">What the team sees on the employee home. Pin the ones that matter this week.</p>
         {can('hr', 'create') && (
-          <Button variant="accent" aria-pressed={Boolean(editing && !editing.id)} onClick={() => setEditing(editing && !editing.id ? null : { id: null, pinned: false })}>
+          <Link to="/hr/announcements/new" className={buttonStyles({ variant: 'accent' })}>
             <Plus aria-hidden className="size-4" /> New notice
-          </Button>
+          </Link>
         )}
       </div>
-      {editing && (
-        <Card as="div" aria-label={current ? 'Edit notice' : 'New notice'}>
-          <form key={editing.id ?? 'new'} onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Title" htmlFor="an-title" error={errors.title}>
-              <Input id="an-title" name="title" defaultValue={current?.title} />
-            </Field>
-            <Field label="Audience" htmlFor="an-villa">
-              <Select id="an-villa" name="villa" className="w-full" defaultValue={current?.villaId ?? ''} options={[{ value: '', label: 'Everyone' }, ...d.catalog.villas.map((v) => ({ value: v.id, label: `${v.name} team` }))]} />
-            </Field>
-            <Field label="Notice" htmlFor="an-body" error={errors.body ?? errors.form} className="sm:col-span-2">
-              <Textarea id="an-body" name="body" rows={4} defaultValue={current?.body} />
-            </Field>
-            <div className="flex items-center gap-3 sm:col-span-2">
-              <Switch label="Pinned" checked={editing.pinned} onChange={(on) => setEditing({ ...editing, pinned: on })} />
-              <span className="text-sm">Pin to the top</span>
-            </div>
-            <div className="flex gap-2 sm:col-span-2">
-              <Button type="submit" variant="accent" loading={busy === 'save'}>
-                {current ? 'Save notice' : 'Publish'}
-              </Button>
-              <Button variant="soft" onClick={() => setEditing(null)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
       <Card className="p-0">
         <TableToolbar
           chips={[
@@ -136,7 +87,7 @@ export default function AnnouncementsPage() {
                     <Tag tone={a.villaId ? 'info' : 'neutral'}>{villaName(a.villaId)}</Tag>
                   </div>
                 </div>
-                <h2 className="mt-4 text-lg font-semibold tracking-tight">{a.title}</h2>
+                <h2 className="mt-4 text-lg font-semibold tracking-tight"><Link to={`/hr/announcements/${a.id}`} className="hover:underline">{a.title}</Link></h2>
                 <p className="mt-1 flex-1 text-sm text-body">{a.body}</p>
                 <div className="mt-4 flex items-center justify-between gap-3 text-xs text-muted">
                   <span>
@@ -144,9 +95,7 @@ export default function AnnouncementsPage() {
                   </span>
                   {can('hr', 'edit') && (
                     <span className="flex gap-1">
-                      <Button size="icon-sm" variant="ghost" aria-label={`Edit ${a.title}`} onClick={() => setEditing({ id: a.id, pinned: a.pinned })}>
-                        <Pencil aria-hidden className="size-4" />
-                      </Button>
+                      <EditIcon to={`/hr/announcements/${a.id}`} name={a.title} />
                       <Button size="icon-sm" variant="ghost" aria-label={`Remove ${a.title}`} loading={busy === a.id} onClick={() => void remove(a)}>
                         {busy !== a.id && <Trash2 aria-hidden className="size-4" />}
                       </Button>

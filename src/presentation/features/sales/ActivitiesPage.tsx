@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { SalesWorkspace } from '@/application/sales'
 import { ACTIVITY_TYPE, OUTCOME, type Activity } from '@/domain/sales/model'
@@ -8,8 +8,10 @@ import { addDays, shortDay, startOfWeek, weekdayDay } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { Tag, type Tone } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { Select } from '../../ui/Field'
+import { PageBar } from '../../ui/PageBar'
 import { ViewToggle } from '../../ui/ViewToggle'
 import { when } from '../relations/shared'
 import { CommandButton, CommandForm, Meter, Panel, SalesPage, SalesTable } from './kit'
@@ -17,6 +19,7 @@ import { activityFields, activityTypeOptions, readActivity } from './recordField
 import { ActivityActions } from './records'
 import { CallsChart, ConversionChart } from './salesCharts'
 import { ownerOptions, useFilters, villaOptions, type SalesAct } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 const PLAN = { submitted: 'Waiting for review', approved: 'Approved', returned: 'Sent back' } as const
 const state = (a: Activity, today: string): { key: 'done' | 'unreported' | 'planned'; label: string; tone: Tone } => (a.doneAt ? { key: 'done', label: OUTCOME.map[a.outcome!], tone: 'success' } : isUnreported(a, today) ? { key: 'unreported', label: 'No result', tone: 'accent' } : { key: 'planned', label: 'Planned', tone: 'neutral' })
@@ -24,6 +27,8 @@ const state = (a: Activity, today: string): { key: 'done' | 'unreported' | 'plan
 /** S08: the week's calls and visits per salesperson, the target counter and the Monday review. */
 export default function ActivitiesPage() {
   const f = useFilters()
+  const navigate = useNavigate()
+  const { sub } = useSubPage('/sales/activities')
   return (
     <SalesPage>
       {(w, act) => {
@@ -34,7 +39,7 @@ export default function ActivitiesPage() {
         const calls = rows.filter((a) => a.type === 'call' && a.doneAt).length
         const target = w.settings.weeklyCalls * Math.max(1, w.me.position === 'sales_executive' ? 1 : people.size)
         const list = f.get('view') === 'list'
-        const creating = f.get('new') === '1'
+        if (sub === 'new' && w.may('planActivity')) return <><PageBar fallback="/sales/activities" label="Activities" /><PlanForm w={w} act={act} account={f.get('account')} onDone={(at) => navigate(`/sales/activities?week=${weekOf(at)}`, { replace: true })} /></>
         return (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -54,13 +59,12 @@ export default function ActivitiesPage() {
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 <ViewToggle value={list ? 'table' : 'cards'} cardsLabel="Week" onChange={(v) => f.set({ view: v === 'table' ? 'list' : '' })} />
                 {w.may('planActivity') && (
-                  <Button variant="accent" onClick={() => f.set({ new: creating ? '' : '1', account: '' })}>
+                  <Link to="/sales/activities/new" className={buttonStyles({ variant: 'accent' })}>
                     <Plus aria-hidden className="size-4" /> Plan activity
-                  </Button>
+                  </Link>
                 )}
               </div>
             </div>
-            {creating && <PlanForm w={w} act={act} account={f.get('account')} onDone={(at) => f.set({ new: '', account: '', week: weekOf(at) })} />}
             <Card className="flex flex-wrap items-center justify-between gap-3 py-4">
               <p className="text-sm">
                 <span className="text-lg font-semibold tabular">{calls}</span> of {target} calls made this week

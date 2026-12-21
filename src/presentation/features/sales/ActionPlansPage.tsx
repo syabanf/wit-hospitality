@@ -1,20 +1,24 @@
+import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { MEETING_LABEL, PRIORITY } from '@/domain/sales/model'
 import { fullDay } from '@/lib/dates'
 import { Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { CommandForm, Panel, SalesPage, SalesTable } from './kit'
 import { personOptions, planFields, readPlan } from './recordFields'
 import { PlanActions } from './records'
 import { DeadlineTrend } from './salesCharts'
 import { options, PLAN_STATE, PLAN_TONE, planState, useFilters, villaOptions } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 const STATES = ['open', 'late', 'done'] as const
 
 /** S27: what a meeting decided, who does it and by when. */
 export default function ActionPlansPage() {
   const f = useFilters()
+  const { sub, back } = useSubPage('/sales/action-plans')
   return (
     <SalesPage>
       {(w, act) => {
@@ -22,19 +26,22 @@ export default function ActionPlansPage() {
         const status = f.get('status')
         const rows = base.filter((p) => !status || planState(p, w.today) === status)
         const count = (s: (typeof STATES)[number]) => base.filter((p) => planState(p, w.today) === s).length
-        const adding = f.get('new') === '1'
+        if (sub === 'new' && w.may('addActionPlan'))
+          return (
+            <>
+              <PageBar fallback="/sales/action-plans" label="Action plans" />
+              <Panel title="Notes and action">
+                <p className="mb-4 text-sm text-muted">Write a monthly meeting down within three working days.</p>
+                <CommandForm act={act} command="addActionPlan" submit="Add action" done="Action added" fields={planFields(w)} input={readPlan} onDone={back} />
+              </Panel>
+            </>
+          )
         return (
           <div className="space-y-4">
             {w.may('addActionPlan') && (
               <div className="flex justify-end">
-                <Button variant="accent" aria-expanded={adding} onClick={() => f.set({ new: adding ? '' : '1' })}><Plus aria-hidden className="size-4" /> Action plan</Button>
+                <Link to="/sales/action-plans/new" className={buttonStyles({ variant: 'accent' })}><Plus aria-hidden className="size-4" /> Action plan</Link>
               </div>
-            )}
-            {adding && w.may('addActionPlan') && (
-              <Panel title="Notes and action">
-                <p className="mb-4 text-sm text-muted">Write a monthly meeting down within three working days.</p>
-                <CommandForm act={act} command="addActionPlan" submit="Add action" done="Action added" fields={planFields(w)} input={readPlan} onDone={() => f.set({ new: '' })} />
-              </Panel>
             )}
             <div className="grid grid-cols-3 gap-3">
               {STATES.map((s) => <StatTile key={s} label={PLAN_STATE[s]} value={count(s)} active={status === s} onClick={() => f.set({ status: status === s ? '' : s })} />)}

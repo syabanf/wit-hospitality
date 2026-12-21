@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Plus } from 'lucide-react'
 import { REPLY_HOURS, replyRate } from '@/domain/sales/figures'
 import { PLATFORM, PLATFORM_MAX, REVIEW_STATUS, SENTIMENT, type Review } from '@/domain/sales/model'
@@ -7,7 +7,9 @@ import { fullDay } from '@/lib/dates'
 import { percent, plural } from '@/lib/format'
 import { StatusPill, Tag } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Input } from '../../ui/Field'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { DialogButton, RowButtons } from './actions'
 import { CommandForm, Panel, SalesPage, SalesTable } from './kit'
@@ -16,6 +18,7 @@ import { ReviewActions } from './records'
 import { EscalateForm, ReplyForm } from './ReviewPage'
 import { RatingChart, TopicChart } from './salesCharts'
 import { options, REVIEW_TONE, scoreText, SENTIMENT_TONE, useFilters, villaOptions } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 /** How the reply stands against the 24 hours. */
 function slaOf(r: Review, now: string) {
@@ -27,6 +30,7 @@ function slaOf(r: Review, now: string) {
 /** S25: reviews from every platform, their replies and the repairs they started. */
 export default function ReviewsPage() {
   const f = useFilters()
+  const { sub } = useSubPage('/sales/reviews')
   const navigate = useNavigate()
   return (
     <SalesPage>
@@ -43,16 +47,10 @@ export default function ReviewsPage() {
         const repairs = base.filter((r) => reviewStatus(r) === 'escalated')
         const toggle = (s: string) => f.set({ status: status === s ? '' : s })
         const chips = [{ value: '', label: 'All' }, { value: 'open', label: 'No reply yet' }, { value: 'late', label: 'Reply late' }, { value: 'negative', label: 'Negative' }, ...REVIEW_STATUS.keys.map((s) => ({ value: s as string, label: REVIEW_STATUS.map[s] }))]
-        return (
-          <div className="space-y-4">
-            {w.may('addReview') && (
-              <div className="flex justify-end">
-                <Button variant="accent" onClick={() => f.set({ new: f.get('new') ? '' : '1' })}>
-                  <Plus aria-hidden className="size-4" /> Record a review
-                </Button>
-              </div>
-            )}
-            {f.get('new') === '1' && w.may('addReview') && (
+        if (sub === 'new' && w.may('addReview'))
+          return (
+            <>
+              <PageBar fallback="/sales/reviews" label="Reviews" />
               <Panel title="Record a review">
                 <CommandForm
                   act={act}
@@ -64,6 +62,16 @@ export default function ReviewsPage() {
                   input={readReview}
                 />
               </Panel>
+            </>
+          )
+        return (
+          <div className="space-y-4">
+            {w.may('addReview') && (
+              <div className="flex justify-end">
+                <Link to="/sales/reviews/new" className={buttonStyles({ variant: 'accent' })}>
+                  <Plus aria-hidden className="size-4" /> Record a review
+                </Link>
+              </div>
             )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <StatTile label="Average Google score" value={google.length ? `${(google.reduce((n, r) => n + r.score, 0) / google.length).toFixed(1)} of 5` : 'N/A'} hint={plural(google.length, 'review')} active={f.get('platform') === 'google'} onClick={() => f.set({ platform: f.get('platform') === 'google' ? '' : 'google' })} />

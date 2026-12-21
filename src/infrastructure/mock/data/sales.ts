@@ -1,4 +1,5 @@
 import { ACTIVITY_TYPE, CONNECTOR, DEFAULT_SALES_SETTINGS, SEGMENT, STAGE, TIERS, type Activity, type CampaignChannel, type IntegrationMapping, type IntegrationRun, type MarketMonth, type MasterItem, type MasterKind, type Campaign, type Contact, type Entry, type Opportunity, type Production, type Review, type SalesAccount, type SalesContract, type SalesGroup, type SalesState, type SalesLogEntry, type Seat, type Target } from '@/domain/sales/model'
+import { newTemplate, pickTemplate, quoteDocument, type LineGroup, type Quote, type QuoteLine, type QuoteTemplate } from '@/domain/sales/quotation'
 import { addDays, addMonths, startOfWeek, type IsoDate } from '@/lib/dates'
 
 const seat = (id: string, name: string, position: Seat['position'], managerId: string | null, userId: string | null = `usr-${id}`): Seat => ({ id: `seat-${id}`, userId, name, position, managerId: managerId && `seat-${managerId}`, active: true, email: `${id}@balivillas.id`, villaIds: [], locked: false, lastSeenOn: null })
@@ -15,6 +16,13 @@ const SEATS: readonly Seat[] = [
   seat('dian', 'Dian Permata', 'reservation', 'bayu'),
   seat('ida', 'Ida Bagus Rai', 'finance', null),
 ]
+
+const VILLA_SHEETS = [
+  { villaId: 'vil-saka', name: 'Villa Saka', address: 'Jl. Pantai Batu Bolong No. 88, Canggu, Badung, Bali 80351', email: 'saka@balivillas.id', phone: '+62 811 3801 2201', account: { bank: 'BCA', number: '7710452281', holder: 'PT Bali Villa Kelola' }, bg: '#c9141b' },
+  { villaId: 'vil-tirta', name: 'Villa Tirta', address: 'Jl. Raya Sayan No. 21, Ubud, Gianyar, Bali 80571', email: 'tirta@balivillas.id', phone: '+62 811 3801 2202', account: { bank: 'Mandiri', number: '1450011223344', holder: 'PT Bali Villa Kelola' }, bg: '#064e3b' },
+  { villaId: 'vil-lumbung', name: 'Villa Lumbung', address: 'Jl. Petitenget No. 12A, Kerobokan Kelod, Badung, Bali 80361', email: 'lumbung@balivillas.id', phone: '+62 811 3801 2203', account: { bank: 'BCA', number: '7710452299', holder: 'PT Bali Villa Kelola' }, bg: '#101112' },
+  { villaId: 'vil-karang', name: 'Villa Karang', address: 'Jl. Labuansait No. 7, Pecatu, Badung, Bali 80361', email: 'karang@balivillas.id', phone: '+62 811 3801 2204', account: { bank: 'BNI', number: '0612345789', holder: 'PT Bali Villa Kelola' }, bg: '#0c4a6e' },
+] as const
 
 /** The sales and marketing demo: every date counts from today, so alerts, stalled deals and expiring contracts always show. */
 export function seedSales(today: IsoDate): SalesState {
@@ -104,6 +112,25 @@ export function seedSales(today: IsoDate): SalesState {
     }
   })
 
+  const templates = VILLA_SHEETS.flatMap(({ villaId, name, address, email, phone, account, bg }) =>
+    ([true, false] as const).map((taxed): QuoteTemplate => {
+      const t = newTemplate(villaId, name)
+      const pair = { bg, text: '#ffffff' }
+      return { ...t, id: `qtp-${villaId.slice(4)}-${taxed ? 'plus' : 'incl'}`, name: `${name}, ${taxed ? 'plus tax' : 'tax included'}`, isDefault: taxed, taxed, address, email, phone, officeAddress: address, website: 'www.balivillas.id', npwp: '00.000.000.0-000.000', showSections: villaId === 'vil-saka', colors: { ...t.colors, group: pair, total: pair }, accounts: [account], updatedBy: 'Bayu Mahendra', updatedAt: `${at(-20)}:00` }
+    }),
+  )
+  const quoteLine = (group: LineGroup, item: string, qty: number, unit: string, days: number, price: number, section = '', detail = ''): QuoteLine => ({ group, section, item, detail, qty, unit, days, price })
+  /** The lines add up to the value of their deal. */
+  const quotes: Record<string, QuoteLine[]> = {
+    'opp-1': [
+      quoteLine('rooms', 'Saka standard', 8, 'room', 2, 1_100_000, '', 'Breakfast for two'),
+      quoteLine('venue', 'Garden hall', 1, 'space', 2, 8_000_000, '', '08:00 to 22:00, theatre setup for 60'),
+      quoteLine('food', 'Coffee break, two a day', 60, 'person', 2, 90_000, 'Meeting package'),
+      quoteLine('food', 'Lunch buffet', 60, 'person', 2, 150_000, 'Meeting package', 'Indonesian menu, one vegetarian main'),
+    ],
+    'opp-6': [quoteLine('rooms', 'Lumbung lofts', 4, 'room', 3, 1_600_000, '', 'Breakfast for two')],
+  }
+
   type DealSeed = Pick<Opportunity, 'name' | 'type' | 'villaId' | 'stage' | 'rooms' | 'pax' | 'value'> & { account: number; owner: string; from: number; nights: number; close: number; since: number } & Partial<Pick<Opportunity, 'optionDate' | 'lost' | 'groupId' | 'contractId' | 'discount' | 'terms' | 'confirmation' | 'depositRef'>>
   const opportunities = (
     [
@@ -120,14 +147,22 @@ export function seedSales(today: IsoDate): SalesState {
   ).map(({ account, owner, from, nights, close, since, ...o }: DealSeed, i): Opportunity => {
     const by = owner === 'budi' ? 'Budi Santoso' : 'Maya Anggraini'
     const sent = o.stage !== 'prospect'
-    return {
-      ...o, id: `opp-${i + 1}`, code: `OPP-${String(i + 1).padStart(3, '0')}`, accountId: `sac-${account}`, ownerId: `seat-${owner}`, from: d(from), to: d(from + nights), expectedClose: d(close), stageSince: d(since),
+    const lines = quotes[`opp-${i + 1}`]
+    const quote: Quote | null = lines ? { templateId: pickTemplate(templates, o.villaId)!.id, taxed: true, lines, discountPct: 0, notes: '', accounts: pickTemplate(templates, o.villaId)!.accounts.map((a) => a.number) } : null
+    const deal: Opportunity = {
+      ...o, quote, id: `opp-${i + 1}`, code: `OPP-${String(i + 1).padStart(3, '0')}`, accountId: `sac-${account}`, ownerId: `seat-${owner}`, from: d(from), to: d(from + nights), expectedClose: d(close), stageSince: d(since),
       availability: sent ? { status: 'available', free: o.rooms, alternatives: '', note: 'Checked with reservations', at: `${at(since - 6)}:00` } : null,
-      proposals: sent ? [{ version: 1, at: `${at(since - 4)}:00`, by, value: o.value, file: file(`offer-${i + 1}.pdf`, since - 4, by) }] : [],
+      proposals: sent ? [{ version: 1, at: `${at(since - 4)}:00`, by, value: o.value, file: file(`offer-${i + 1}.pdf`, since - 4, by), document: null }] : [],
       terms: o.terms ?? null, discount: o.discount ?? null, optionDate: o.optionDate ?? null, confirmation: o.confirmation ?? '', confirmationFile: null, depositRef: o.depositRef ?? '', lost: o.lost ?? null,
       closedOn: o.stage === 'won' || o.stage === 'lost' ? d(since) : null, groupId: o.groupId ?? null, contractId: o.contractId ?? null,
       history: [entry(since - 10, by, 'Created', 'Prospect'), ...(sent ? [entry(since, by, `Prospect to ${STAGE.map[o.stage]}`)] : [])],
     }
+    if (quote && sent) {
+      const template = templates.find((t) => t.id === quote.templateId)!
+      deal.proposals[0]!.document = quoteDocument({ deal, account: accounts.find((a) => a.id === deal.accountId), template, quote, version: 1, issued: d(since - 4), until: d(since + 10), preparedBy: by, depositPct: DEFAULT_SALES_SETTINGS.depositPct })
+      deal.proposals[0]!.file = null
+    }
+    return deal
   })
 
   const displaced = (version: number, days: number, groupRooms: number, groupNights: number, groupRate: number, groupFb: number, transientRooms: number, bar: number, decided = true): SalesGroup['displacements'][number] => ({ groupRooms, groupNights, groupRate, groupFb, transientRooms, transientNights: groupNights, bar, transientFbPct: 17, version, by: 'Satria Nugraha', at: `${at(days)}:00`, decision: decided ? 'accept' : null, reason: decided ? 'The event fills the hall and the restaurant.' : '', decidedBy: decided ? 'Bayu Mahendra' : null })
@@ -272,6 +307,7 @@ export function seedSales(today: IsoDate): SalesState {
     targets,
     alertActions: [],
     master, market, runs, mappings,
+    templates,
     mergeRequests: [{ id: 'mrg-1', accountId: 'sac-6', otherId: 'sac-1', reason: 'Same NPWP as PT Bank Sentosa', by: 'Maya Anggraini', at: `${at(-1, '15:20')}:00` }],
     checkedOn: null,
     next: { account: accounts.length + 1, activity: activities.length + 1, opportunity: opportunities.length + 1, group: groups.length + 1, contract: contracts.length + 1, contractId: contracts.length + 1, campaign: campaigns.length + 1, review: reviews.length + 1, hold: 5, plan: 4, schedule: 3, space: 6, seat: 20, rooming: 100, contact: 50, payment: 20, run: 40, mapping: 8, master: 1, merge: 2 },

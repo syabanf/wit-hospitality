@@ -1,9 +1,11 @@
 import { Link, useNavigate } from 'react-router'
-import { Pencil } from 'lucide-react'
-import type { ActionPlan, Activity, Campaign, Contact, Opportunity, ReportSchedule, Review, SalesAccount, SalesContract, SalesGroup } from '@/domain/sales/model'
+import { Copy, Pencil, Star } from 'lucide-react'
+import type { ActionPlan, Activity, Campaign, Contact, FunctionSpace, MasterItem, Opportunity, ReportSchedule, Review, SalesAccount, SalesContract, SalesGroup } from '@/domain/sales/model'
+import type { QuoteTemplate } from '@/domain/sales/quotation'
 import { buttonStyles } from '../../ui/buttonStyles'
 import { DeleteButton, DialogButton, EditButton, EditLink, RowButtons } from './actions'
-import { accountFields, activityFields, campaignFields, contactFields, dealFields, groupFields, planFields, readAccount, readActivity, readCampaign, readContact, readDeal, readGroup, readPlan, readReview, readSchedule, reviewFields, scheduleFields } from './recordFields'
+import { CommandButton } from './kit'
+import { accountFields, activityFields, campaignFields, contactFields, dealFields, groupFields, masterFields, planFields, readAccount, readActivity, readCampaign, readContact, readDeal, readGroup, readMaster, readPlan, readReview, readSchedule, readSpace, reviewFields, scheduleFields, spaceFields } from './recordFields'
 import type { SalesAct } from './useSales'
 
 /** Edit and Delete for each sales record: small in a list row, normal size on the record's page. */
@@ -117,6 +119,37 @@ export function ScheduleActions({ act, row: x, page }: Props<ReportSchedule>) {
     <RowButtons>
       <EditButton act={act} name={`the ${x.report} schedule`} size={size(page)} spec={{ command: 'editSchedule', current: x, fields: scheduleFields(act.w, x), input: (v) => ({ id: x.id, ...readSchedule(v) }) }} />
       <DeleteButton act={act} name={`the ${x.report} schedule`} command="deleteSchedule" input={{ id: x.id }} size={size(page)} effect="Its delivery history goes with it." onDone={useBack(page, '/sales/schedules')} />
+    </RowButtons>
+  )
+}
+
+export function TemplateActions({ act, row: t, page }: Props<QuoteTemplate>) {
+  const back = useBack(page, '/sales/templates')
+  if (!act.w.may('saveTemplate')) return null
+  return (
+    <RowButtons>
+      {!t.isDefault && <CommandButton act={act} command="setDefaultTemplate" id={t.id} input={{ id: t.id }} done="Default changed" variant={page ? 'card' : 'soft'} size={size(page)}><Star aria-hidden className="size-3.5" /> Make default</CommandButton>}
+      <Link to={`/sales/templates/new?from=${t.id}`} className={buttonStyles({ variant: page ? 'card' : 'soft', size: size(page) })}><Copy aria-hidden className="size-3.5" /> Copy</Link>
+      <EditLink to={`/sales/templates/${t.id}/edit`} size={size(page)} />
+      <DeleteButton act={act} name={t.name} command="deleteTemplate" input={{ id: t.id }} size={size(page)} effect="Quotations sent with it keep their own copy." onDone={back} />
+    </RowButtons>
+  )
+}
+
+export function SpaceActions({ act, row: x, page }: Props<FunctionSpace>) {
+  return (
+    <RowButtons>
+      <EditButton act={act} name={x.name} size={size(page)} spec={{ command: 'saveSpace', current: x, fields: spaceFields(act.w, x), input: (v) => readSpace(v, x.id) }} />
+      <DeleteButton act={act} name={x.name} command="deleteSpace" input={{ id: x.id }} size={size(page)} onDone={useBack(page, '/sales/settings?tab=spaces')} />
+    </RowButtons>
+  )
+}
+
+export function MasterActions({ act, row: m, page }: Props<MasterItem>) {
+  return (
+    <RowButtons>
+      <EditButton act={act} name={m.label} size={size(page)} spec={{ command: 'saveMaster', current: m, fields: masterFields(act.w, m.kind, m), input: (v) => readMaster(v, m.kind, m.id) }} />
+      <DeleteButton act={act} name={m.label} command="deleteMaster" input={{ id: m.id }} size={size(page)} onDone={useBack(page, `/sales/settings?tab=${m.kind}`)} />
     </RowButtons>
   )
 }

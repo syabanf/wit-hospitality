@@ -2364,7 +2364,6 @@ const RULE = {
 const CONNECTED: GuideFeature = { title: 'Connected operations', does: 'Booking changes, payments, refunds and job costs create their ledger entries on their own, and each record links to the others.', action: 'view', to: '/finance/transactions' }
 const ATTACHMENTS: GuideFeature = { title: 'Proof attachments', does: 'Upload receipts, invoices and transfer proof as images or PDF, preview them, and show them to approvers.', action: 'create', rules: [RULE.attachments, RULE.proof], to: '/finance/transactions/new' }
 
-
 export const GUIDE: readonly GuideEntry[] = [
   {
     slug: 'dashboard',
@@ -2811,6 +2810,8 @@ export const GUIDE: readonly GuideEntry[] = [
       { title: 'Campaigns and reputation', does: 'Budget and rate approval, results per channel, leads for sales, review replies and repairs.', action: 'edit', to: '/sales/campaigns' },
       { title: 'Reports, plans and schedules', does: 'Seven reports with their source and sync time, action plans with evidence, and report schedules.', action: 'view', rules: ['A file with more than 500 rows needs a reason.'], to: '/sales/reports' },
       { title: 'Sales alerts', does: 'Each alert can be acknowledged, given to someone else, escalated or resolved.', action: 'edit', rules: ['An unanswered alert reaches the manager after three days.'], to: '/sales/alerts' },
+      { title: 'Quotations', does: 'Lines in five groups, a discount, service and PB1, notes and bank accounts on the deal, printed with the property’s template.', action: 'edit', rules: ['A discount above the limit waits for the Director of Sales & Marketing.', 'A sent version keeps its own copy of the document.'], to: '/sales/pipeline' },
+      { title: 'Quotation templates', does: 'Letterhead, logo, colours, tax, terms and bank accounts per property, with a live preview.', action: 'edit', rules: ['Each property has one default template.', 'A template that an open deal uses stays.'], to: '/sales/templates' },
       { title: 'Sales administration', does: 'The sales team, permissions per position, master data, targets and budget, a sheet import and the audit trail.', action: 'edit', rules: ['Nobody changes their own permissions.', 'The audit trail also keeps refused attempts.'], to: '/sales/team' },
       { title: 'Integration center', does: 'Runs of the eight connectors with their errors, a retry, a mock sync and the account mapping.', action: 'edit', rules: ['Every run is a simulation until a system is connected.'], to: '/sales/integrations' },
     ],
@@ -2847,6 +2848,15 @@ export const GUIDE: readonly GuideEntry[] = [
 
 export const guideEntry = (slug: string) => GUIDE.find((e) => e.slug === slug)
 export const guideFlow = (id: string) => GUIDE_FLOWS.find((f) => f.id === id)
+
+/** The guide for a console page: the module whose own or feature address matches most of the path. */
+export function guideFor(pathname: string) {
+  const path = (to: string) => to.split('?')[0]!
+  const match = (to: string) => (path(to) === pathname || pathname.startsWith(`${path(to)}/`) ? path(to).length : 0)
+  const score = (e: GuideEntry) => Math.max(...[e.to, ...e.features.flatMap((f) => (f.to ? [f.to] : []))].map(match))
+  const best = GUIDE.reduce((a, b) => (score(b) > score(a) ? b : a))
+  return score(best) > 0 ? best : undefined
+}
 
 /** Roles the default matrix lets take the action in the module. */
 export const rolesFor = (module: Module, action: Action) => ROLES.filter((r) => can(DEFAULT_PERMISSIONS, r, module, action))

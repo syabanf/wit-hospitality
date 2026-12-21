@@ -13,7 +13,7 @@ import { Card } from '../../ui/Card'
 import { DataTable } from '../../ui/DataTable'
 import { FactGrid, Headline } from '../../ui/Headline'
 import { PageBar } from '../../ui/PageBar'
-import { EmptyState } from '../../ui/States'
+import { EmptyState, Missing } from '../../ui/States'
 import { Tabs } from '../../ui/Tabs'
 import { Timeline } from '../relations/Timeline'
 import { when } from '../relations/shared'
@@ -21,7 +21,7 @@ import { DialogButton } from './actions'
 import { ChartCard } from './ChartCard'
 import { contactFields, readContact } from './recordFields'
 import { AccountActions, ActivityActions, ContactActions, ContractActions, DealActions } from './records'
-import { CommandButton, CommandForm, Missing, Panel, SalesPage } from './kit'
+import { CommandButton, CommandForm, Panel, SalesPage } from './kit'
 import { ACCOUNT_TONE, accountOptions, CONTRACT_TONE, ownerOptions, STAGE_TONE, useFilters, type SalesAct } from './useSales'
 
 const TABS = ['overview', 'contacts', 'activity', 'pipeline', 'contracts', 'production', 'credit', 'history'] as const
@@ -64,12 +64,12 @@ function Detail({ w, act, a }: Props) {
           <>
             <AccountActions act={act} row={a} page />
             {w.may('planActivity') && a.status !== 'closed' && (
-              <Link to={`/sales/activities?new=1&account=${a.id}`} className={buttonStyles({ variant: 'card' })}>
+              <Link to={`/sales/activities/new?account=${a.id}`} className={buttonStyles({ variant: 'card' })}>
                 <CalendarPlus aria-hidden className="size-4" /> Plan activity
               </Link>
             )}
             {w.may('createOpportunity') && open && (
-              <Link to={`/sales/pipeline?new=1&account=${a.id}`} className={buttonStyles({ variant: 'accent' })}>
+              <Link to={`/sales/pipeline/new?account=${a.id}`} className={buttonStyles({ variant: 'accent' })}>
                 <Target aria-hidden className="size-4" /> New deal
               </Link>
             )}

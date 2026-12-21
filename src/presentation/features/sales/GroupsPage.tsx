@@ -7,9 +7,9 @@ import { groupTasks, groupValue, isLiveGroup, received } from '@/domain/sales/ru
 import { addDays, daysBetween, fullDay, shortDay } from '@/lib/dates'
 import { count, moneyCompact, percent } from '@/lib/format'
 import { StatusPill, Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
 import { buttonStyles } from '../../ui/buttonStyles'
 import { Input } from '../../ui/Field'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { ChartCard } from './ChartCard'
 import { BarList, CommandForm, Panel, SalesPage, SalesTable } from './kit'
@@ -17,10 +17,12 @@ import { groupFields, readGroup } from './recordFields'
 import { GroupActions } from './records'
 import { DeadlineChart } from './salesCharts'
 import { accountOptions, GROUP_TONE, ownerOptions, useFilters, villaOptions, type SalesAct } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 /** S13: groups, meetings and weddings, with the next deadline of each. */
 export default function GroupsPage() {
   const f = useFilters()
+  const { sub } = useSubPage('/sales/groups')
   const navigate = useNavigate()
   return (
     <SalesPage>
@@ -45,6 +47,15 @@ export default function GroupsPage() {
         const deposit = (g: SalesGroup) => (g.payments.length === 0 ? 'None' : received(g) >= g.payments[0]!.amount ? 'Paid' : g.payments[0]!.due < w.today ? 'Late' : 'Open')
         const use = spaceUse(w, w.today, 30, f.get('villa'))
         const statuses = GROUP_STATUS.keys.filter((s) => base.some((g) => g.status === s))
+        if (sub === 'new' && w.may('createGroup'))
+          return (
+            <>
+              <PageBar fallback="/sales/groups" label="Groups" />
+              <Panel title="New group enquiry" className="mb-4">
+                <GroupForm key={f.get('deal')} w={w} act={act} dealId={f.get('deal')} onDone={(id) => navigate(`/sales/groups/${id}`)} />
+              </Panel>
+            </>
+          )
         return (
           <>
             <div className="mb-4 flex flex-wrap justify-end gap-2">
@@ -52,16 +63,11 @@ export default function GroupsPage() {
                 <CalendarRange aria-hidden className="size-4" /> Function diary
               </Link>
               {w.may('createGroup') && (
-                <Button variant="accent" onClick={() => f.set({ new: f.get('new') ? '' : '1', deal: '' })}>
+                <Link to="/sales/groups/new" className={buttonStyles({ variant: 'accent' })}>
                   <Plus aria-hidden className="size-4" /> New enquiry
-                </Button>
+                </Link>
               )}
             </div>
-            {f.get('new') === '1' && w.may('createGroup') && (
-              <Panel title="New group enquiry" className="mb-4">
-                <GroupForm key={f.get('deal')} w={w} act={act} dealId={f.get('deal')} onDone={(id) => navigate(`/sales/groups/${id}`)} />
-              </Panel>
-            )}
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
               {(['enquiry', 'tentative', 'definite'] as const).map((s) => (
                 <StatTile key={s} label={GROUP_STATUS.map[s]} value={base.filter((g) => g.status === s).length} hint={moneyCompact(base.filter((g) => g.status === s).reduce((n, g) => n + groupValue(g), 0))} active={status === s} onClick={() => f.set({ status: status === s ? '' : s })} />

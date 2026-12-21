@@ -49,6 +49,7 @@ import {
 import { badEmail, refuse, SalesInputError, short, state, whole, type Errors } from './checks'
 import { EDIT_POSITIONS, editCommands, type EditCommands } from './edits'
 import { commandsOf, flag, override, type DataScope, type Permit, type Resource } from './permissions'
+import { discountIssue, quoteDocument, quoteErrors, quotesRates, quoteTotals, quoteUntil, type Quote } from './quotation'
 import { displacement, displacementIssues, duplicatesOf, holdClash, holdsRooms, isOpen, latestDisplacement, pickedUp, proposalBlocker, received, roomsHeld, setStage, visibleSeats, weekOf } from './rules'
 
 export { SalesInputError }
@@ -150,6 +151,8 @@ export interface SalesCommands extends EditCommands {
 
   createOpportunity: OpportunityInput
   recordAvailability: Id & { status: Availability; free: number; alternatives: string; note: string }
+  saveQuote: Id & { quote: Quote }
+  /** A deal with a quotation takes its value from the lines and ignores `value`. */
   sendProposal: Id & { value: number; file: Attachment | null }
   negotiate: Id & { rate: number; inclusions: string; payment: string; discountPct: number; discountReason: string }
   decideDiscount: Id & { approve: boolean; reason: string }
@@ -246,6 +249,7 @@ const COMMAND_POSITIONS: Record<SalesCommand, readonly Position[]> = {
   reviewWeek: LEAD,
   createOpportunity: SELL,
   recordAvailability: [...SELL, 'revenue', 'reservation'],
+  saveQuote: SELL,
   sendProposal: SELL,
   negotiate: SELL,
   decideDiscount: ['dosm'],
@@ -412,7 +416,7 @@ export function runSalesCommand<K extends SalesCommand>(s: SalesState, name: K, 
   }
 
   function newDeal(i: OpportunityInput, ownerId: string): Opportunity {
-    const o: Opportunity = { ...i, id: `opp-${s.next.opportunity ?? 1}`, code: code('OPP', 'opportunity'), name: i.name.trim(), ownerId, stage: 'prospect', stageSince: today, availability: null, proposals: [], terms: null, discount: null, optionDate: null, confirmation: '', confirmationFile: null, depositRef: '', lost: null, closedOn: null, groupId: null, contractId: null, history: [] }
+    const o: Opportunity = { ...i, id: `opp-${s.next.opportunity ?? 1}`, code: code('OPP', 'opportunity'), name: i.name.trim(), ownerId, stage: 'prospect', stageSince: today, availability: null, quote: null, proposals: [], terms: null, discount: null, optionDate: null, confirmation: '', confirmationFile: null, depositRef: '', lost: null, closedOn: null, groupId: null, contractId: null, history: [] }
     note(o, 'Created', STAGE.map.prospect)
     s.opportunities.push(o)
     return o
@@ -672,15 +676,31 @@ export function runSalesCommand<K extends SalesCommand>(s: SalesState, name: K, 
       note(o, `Availability: ${AVAILABILITY.map[i.status].toLowerCase()}`, `${i.free} rooms free`)
       return done('sales-opportunity', o, `Checked availability for ${o.code}`)
     },
+    saveQuote(i) {
+      const o = dealOf(i.id)
+      state(o.stage === 'prospect' || o.stage === 'proposal' || o.stage === 'negotiation', `${o.code} is ${STAGE.map[o.stage].toLowerCase()}.`)
+      refuse(quoteErrors(i.quote))
+      const t = s.templates.find((x) => x.id === i.quote.templateId && x.villaId === o.villaId)
+      refuse({ templateId: !t && 'Pick a template of this property.' })
+      const printed = new Set(t!.accounts.map((a) => a.number))
+      o.quote = { ...structuredClone(i.quote), notes: i.quote.notes.trim(), accounts: i.quote.accounts.filter((n) => printed.has(n)) }
+      note(o, 'Quotation saved', `${o.quote.lines.length} lines, ${t!.name}`)
+      return done('sales-opportunity', o, `Saved the quotation of ${o.code}`)
+    },
     sendProposal(i) {
       const o = dealOf(i.id)
       state(o.stage === 'prospect' || o.stage === 'proposal' || o.stage === 'negotiation', `${o.code} is ${STAGE.map[o.stage].toLowerCase()}.`)
-      refuse({ value: whole(i.value, 1) && 'Enter the value of the offer.' })
-      const why = proposalBlocker(o, s.groups)
+      const template = o.quote && s.templates.find((t) => t.id === o.quote!.templateId && t.villaId === o.villaId)
+      state(!o.quote || Boolean(template), 'The template of this quotation is gone. Pick another one and save.')
+      const value = o.quote && template && !quotesRates(o.type) ? quoteTotals(o.quote, template).net : i.value
+      refuse({ value: whole(value, 1) && 'Enter the value of the offer.' })
+      const why = proposalBlocker(o, s.groups) ?? (o.quote && discountIssue(o, o.quote.discountPct, s.settings.discountLimitPct))
       if (why) throw new RuleError('SALES_BLOCKED', why)
       state(o.availability !== null || isRateDeal(o.type), 'Check availability before the proposal goes out.')
-      o.proposals.push({ version: o.proposals.length + 1, at: now, by: me.name, value: i.value, file: i.file })
-      o.value = i.value
+      const version = o.proposals.length + 1
+      const document = o.quote && template ? quoteDocument({ deal: o, account: s.accounts.find((a) => a.id === o.accountId), template, quote: o.quote, version, issued: today, until: quoteUntil(o, today), preparedBy: s.seats.find((x) => x.id === o.ownerId)?.name ?? me.name, depositPct: s.settings.depositPct }) : null
+      o.proposals.push({ version, at: now, by: me.name, value, file: i.file, document })
+      o.value = value
       if (o.stage === 'prospect') moveDeal(o, 'proposal', `Version ${o.proposals.length}`)
       else note(o, 'Proposal sent again', `Version ${o.proposals.length}`)
       return done('sales-opportunity', o, `Sent proposal version ${o.proposals.length} for ${o.code}`)

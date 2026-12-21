@@ -31,7 +31,7 @@ describe('sales workspace', () => {
   it('leaves nothing behind after a refusal', async () => {
     await signIn('budi')
     const before = (await s.sales.workspace()).activities.length
-    await expect(s.sales.run('planActivity', { type: 'call', accountId: '', contactId: null, at: '', objective: '' })).rejects.toThrow()
+    await expect(s.sales.run('planActivity', { type: 'call', accountId: '', contactId: null, at: '', objective: '', priority: 'normal' })).rejects.toThrow()
     expect((await s.sales.workspace()).activities).toHaveLength(before)
   })
   it('writes who changed what, and the attempts it refused', async () => {

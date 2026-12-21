@@ -1,14 +1,15 @@
-import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Plus } from 'lucide-react'
 import { COMPLAINT_CATEGORIES, COMPLAINT_CATEGORY_LABEL, COMPLAINT_STATUS_LABEL, COMPLAINT_STATUSES, COMPENSATION_STATUS_LABEL, isOpenComplaint, SEVERITIES, SEVERITY_LABEL, type ComplaintStatus } from '@/domain/relations'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { Input, Select } from '../../ui/Field'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { TableToolbar } from '../../ui/TableToolbar'
@@ -25,7 +26,7 @@ export default function ComplaintsPage() {
   const navigate = useNavigate()
   const data = useResource('complaints.list', () => complaints.list())
   const [params, setParams] = useSearchParams()
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/complaints')
   const chip = (params.get('status') ?? 'active') as Chip
   const query = params.get('q') ?? ''
   const category = params.get('category') ?? ''
@@ -53,21 +54,26 @@ export default function ComplaintsPage() {
     { value: 'all' as const, label: 'All', count: all.length },
   ]
 
+  if (sub === 'new' && can('guest', 'create'))
+    return (
+      <>
+        <PageBar fallback="/complaints" label="Complaints" />
+        <Card as="div" aria-label="Log a complaint">
+          <ComplaintForm catalog={catalog} guests={guests} stays={stays} today={today} onCancel={back} onDone={(c) => navigate(`/complaints/${c.id}`)} />
+        </Card>
+      </>
+    )
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted">Log what a guest complained about, give it an owner and follow it up to a resolution. Guests can also tell you from their stay page.</p>
         {can('guest', 'create') && (
-          <Button variant="accent" aria-pressed={adding} onClick={() => setAdding((v) => !v)}>
+          <Link to="/complaints/new" className={buttonStyles({ variant: 'accent' })}>
             <Plus aria-hidden className="size-4" /> Log a complaint
-          </Button>
+          </Link>
         )}
       </div>
-      {adding && (
-        <Card as="div" aria-label="Log a complaint">
-          <ComplaintForm catalog={catalog} guests={guests} stays={stays} today={today} onCancel={() => setAdding(false)} onDone={(c) => navigate(`/complaints/${c.id}`)} />
-        </Card>
-      )}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile label="Open, high severity" value={urgent.length} active={chip === 'active' && severity === 'high' && !onlyWaiting} onClick={() => setParams(new URLSearchParams({ severity: 'high' }), { replace: true })} hint="Answer these first" />
         <StatTile label="Open and in progress" value={chips[0]!.count} active={chip === 'active' && !severity && !onlyWaiting && !category && !query} onClick={() => setParams(new URLSearchParams(), { replace: true })} />

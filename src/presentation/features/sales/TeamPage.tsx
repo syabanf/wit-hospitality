@@ -1,19 +1,23 @@
+import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { POSITION } from '@/domain/sales/model'
 import { fullDay } from '@/lib/dates'
 import { StatusPill } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
+import { PageBar } from '../../ui/PageBar'
 import { StatTile } from '../../ui/StatTile'
 import { DeleteButton, EditLink, RowButtons } from './actions'
 import { Panel, SalesPage, SalesTable } from './kit'
 import { SeatForm } from './SeatForm'
 import { options, SEAT_STATE, SEAT_TONE, seatState, useFilters, villaOptions } from './useSales'
+import { useSubPage } from '../../hooks/useSubPage'
 
 const STATES = ['active', 'disabled', 'locked'] as const
 
 /** S30: who sits where in sales, whom they report to, and who holds which accounts. */
 export default function TeamPage() {
   const f = useFilters()
+  const { sub, back } = useSubPage('/sales/team')
   return (
     <SalesPage>
       {(w, act) => {
@@ -22,15 +26,14 @@ export default function TeamPage() {
         const base = w.seats.filter((s) => (!f.get('position') || s.position === f.get('position')) && (!f.get('villa') || s.villaIds.length === 0 || s.villaIds.includes(f.get('villa'))) && (!f.get('q') || `${s.name} ${s.email}`.toLowerCase().includes(f.get('q').toLowerCase())))
         const status = f.get('status')
         const rows = base.filter((s) => !status || seatState(s) === status)
-        const adding = f.get('new') === '1' && w.may('saveSeat')
+        if (sub === 'new' && w.may('saveSeat')) return <><PageBar fallback="/sales/team" label="Sales team" /><Panel title="Add a person"><SeatForm w={w} act={act} owned={0} onDone={back} /></Panel></>
         return (
           <div className="space-y-4">
             {w.may('saveSeat') && (
               <div className="flex justify-end">
-                <Button variant="accent" aria-expanded={adding} onClick={() => f.set({ new: adding ? '' : '1' })}><Plus aria-hidden className="size-4" /> User</Button>
+                <Link to="/sales/team/new" className={buttonStyles({ variant: 'accent' })}><Plus aria-hidden className="size-4" /> User</Link>
               </div>
             )}
-            {adding && <Panel title="Add a person"><SeatForm w={w} act={act} owned={0} onDone={() => f.set({ new: '' })} /></Panel>}
             <div className="grid grid-cols-3 gap-3">
               {STATES.map((s) => <StatTile key={s} label={SEAT_STATE[s]} value={base.filter((x) => seatState(x) === s).length} active={status === s} onClick={() => f.set({ status: status === s ? '' : s })} />)}
             </div>

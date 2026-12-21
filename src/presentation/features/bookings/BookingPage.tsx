@@ -510,7 +510,7 @@ export default function BookingPage() {
                     title="Requests"
                     action={
                       b.status === 'checked_in' && (
-                        <Link to={`/services?new=1&booking=${b.id}`} className={buttonStyles({ variant: 'solid', size: 'sm' })}>
+                        <Link to={`/services/new?booking=${b.id}`} className={buttonStyles({ variant: 'solid', size: 'sm' })}>
                           <ConciergeBell aria-hidden className="size-3.5" /> New request
                         </Link>
                       )

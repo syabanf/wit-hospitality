@@ -33,6 +33,7 @@ import {
   type SalesState,
   type Sentiment,
 } from './model'
+import { templateErrors, type QuoteTemplateInput } from './quotation'
 import { holdClash, isOpen, latestDisplacement, masterUsage, pickedUp, reviewStatus, roomsHeld } from './rules'
 
 type Id = { id: string }
@@ -95,6 +96,10 @@ export interface EditCommands {
   retryRun: Id
   saveMapping: Omit<IntegrationMapping, 'id'> & { id: string | null }
   deleteMapping: Id
+
+  saveTemplate: { id: string | null; template: QuoteTemplateInput }
+  setDefaultTemplate: Id
+  deleteTemplate: Id
 }
 
 const SELL: readonly Position[] = ['sales_executive', 'sales_manager', 'dosm']
@@ -149,6 +154,9 @@ export const EDIT_POSITIONS: Record<keyof EditCommands, readonly Position[]> = {
   retryRun: ['dosm', 'revenue', 'finance'],
   saveMapping: ['dosm', 'revenue'],
   deleteMapping: ['dosm', 'revenue'],
+  saveTemplate: ['dosm'],
+  setDefaultTemplate: ['dosm'],
+  deleteTemplate: ['dosm'],
 }
 
 /** What `runSalesCommand` hands over: the state, the person, and the lookups that check scope and owner. */
@@ -187,6 +195,15 @@ export function editCommands({ s, ctx, seq, note, done, villa, accountOf, activi
     const p = findById(s.actionPlans, id, 'action')
     state(!p.done, 'It is done already, and the record stays.')
     return p
+  }
+  const templateOf = (id: string) => {
+    const t = findById(s.templates, id, 'template')
+    villa(t.villaId)
+    return t
+  }
+  const makeDefault = (id: string) => {
+    const { villaId } = findById(s.templates, id, 'template')
+    for (const t of s.templates) if (t.villaId === villaId) t.isDefault = t.id === id
   }
   const alert = (key: string, kind: AlertAction['kind'], text: string, toSeatId: string | null = null) => {
     state(!s.alertActions.some((a) => a.key === key && a.kind === 'resolved'), 'Someone answered this alert already.')
@@ -599,6 +616,35 @@ export function editCommands({ s, ctx, seq, note, done, villa, accountOf, activi
       villa(m.villaId)
       s.mappings = s.mappings.filter((x) => x.id !== m.id)
       return done('sales-sync', { id: m.id, code: m.externalId }, `Removed mapping ${m.externalId}`)
+    },
+
+    saveTemplate(i) {
+      const current = i.id ? templateOf(i.id) : null
+      refuse(templateErrors(i.template))
+      villa(i.template.villaId)
+      state(!current || current.villaId === i.template.villaId, 'A template stays with its property. Copy it for another one.')
+      const siblings = s.templates.filter((t) => t.villaId === i.template.villaId && t.id !== i.id)
+      refuse({ name: siblings.some((t) => t.name.toLowerCase() === i.template.name.trim().toLowerCase()) && 'This property has a template with that name.' })
+      const id = current?.id ?? `qtp-${seq('template')}`
+      const saved = { ...structuredClone(i.template), name: i.template.name.trim(), companyName: i.template.companyName.trim(), id, updatedBy: me.name, updatedAt: now }
+      if (current) Object.assign(current, saved)
+      else s.templates.push(saved)
+      // A property always has one default.
+      if (saved.isDefault || !siblings.some((t) => t.isDefault)) makeDefault(id)
+      return done('sales-template', { id, code: saved.name }, `Saved template ${saved.name}`)
+    },
+    setDefaultTemplate(i) {
+      const t = templateOf(i.id)
+      makeDefault(t.id)
+      return done('sales-template', { id: t.id, code: t.name }, `${t.name} is the default now`)
+    },
+    deleteTemplate(i) {
+      const t = templateOf(i.id)
+      const used = s.opportunities.filter((o) => isOpen(o) && o.quote?.templateId === t.id).length
+      state(used === 0, `${used} open ${used === 1 ? 'deal uses' : 'deals use'} this template. Pick another one there first.`)
+      state(!t.isDefault || !s.templates.some((x) => x.villaId === t.villaId && x.id !== t.id), 'Make another template of this property the default first.')
+      s.templates = s.templates.filter((x) => x.id !== t.id)
+      return done('sales-template', { id: t.id, code: t.name }, `Deleted template ${t.name}`)
     },
   }
 }

@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Plus, Search } from 'lucide-react'
 import { ASSET_STATUS_LABEL, ASSET_STATUSES, MAINTENANCE_CATEGORIES, MAINTENANCE_CATEGORY_LABEL, type AssetStatus } from '@/domain/maintenance'
 import { shortDay } from '@/lib/dates'
@@ -7,11 +6,13 @@ import { money } from '@/lib/format'
 import { useAccess } from '../../hooks/useAccess'
 import { useResource } from '../../hooks/useResource'
 import { useServices } from '../../hooks/useServices'
+import { useSubPage } from '../../hooks/useSubPage'
 import { StatusPill, Tag } from '../../ui/Badge'
-import { Button } from '../../ui/Button'
+import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { Input, Select } from '../../ui/Field'
 import { ListTable } from '../../ui/ListTable'
+import { PageBar } from '../../ui/PageBar'
 import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { TableToolbar } from '../../ui/TableToolbar'
@@ -29,7 +30,7 @@ export default function AssetsPage() {
   const toast = useToast()
   const data = useResource('maintenance.assets', () => maintenance.assets())
   const [params, setParams] = useSearchParams()
-  const [adding, setAdding] = useState(false)
+  const { sub, back } = useSubPage('/maintenance/assets')
   const chip = (CHIPS.find((c) => c === params.get('status')) ?? 'all') as Chip
   const get = (k: string) => params.get(k) ?? ''
 
@@ -50,28 +51,33 @@ export default function AssetsPage() {
   const base = d.assets.filter((a) => (!get('villa') || a.villaId === get('villa')) && (!get('category') || a.category === get('category')) && (get('warranty') !== 'in' || a.inWarranty) && (!q || [a.code, a.name, a.brand, a.model, a.serial, a.unitCode].some((v) => v.toLowerCase().includes(q))))
   const rows = chip === 'all' ? base : base.filter((a) => a.status === chip)
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">Every AC, pump, heater and motor with its repairs. Rows open the asset and its job history.</p>
-        {can('maintenance', 'create') && (
-          <Button variant="accent" aria-pressed={adding} onClick={() => setAdding((v) => !v)}>
-            <Plus aria-hidden className="size-4" /> Asset
-          </Button>
-        )}
-      </div>
-      {adding && (
+  if (sub === 'new')
+    return (
+      <>
+        <PageBar fallback="/maintenance/assets" label="Assets" />
         <AssetForm
           catalog={d.catalog}
           save={(input) => maintenance.createAsset(input)}
           onDone={() => {
             toast({ title: 'Registered the asset' })
-            setAdding(false)
+            back()
             data.reload()
           }}
-          onCancel={() => setAdding(false)}
+          onCancel={back}
         />
-      )}
+      </>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-xl text-sm text-muted">Every AC, pump, heater and motor with its repairs. Rows open the asset and its job history.</p>
+        {can('maintenance', 'create') && (
+          <Link to="/maintenance/assets/new" className={buttonStyles({ variant: 'accent' })}>
+            <Plus aria-hidden className="size-4" /> Asset
+          </Link>
+        )}
+      </div>
       <div className="stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatTile label="Assets" value={d.assets.length} hint={`${d.assets.filter((a) => a.status === 'in_service').length} in service`} active={chip === 'all'} onClick={() => update({ status: '' })} />
         <StatTile label="Under repair" value={d.assets.filter((a) => a.status === 'under_repair').length} active={chip === 'under_repair'} onClick={() => update({ status: chip === 'under_repair' ? '' : 'under_repair' })} />

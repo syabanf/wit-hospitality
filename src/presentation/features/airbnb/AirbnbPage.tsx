@@ -16,7 +16,6 @@ import { CardSkeleton, EmptyState, ErrorState } from '../../ui/States'
 import { StatTile } from '../../ui/StatTile'
 import { useToast } from '../../ui/useToast'
 import { ViewToggle } from '../../ui/ViewToggle'
-import { AirbnbAccountForm, ListingForm } from './forms'
 
 /** Every Airbnb account and the listing behind each unit, with manual booking entry one click away. */
 export default function AirbnbPage() {
@@ -25,15 +24,6 @@ export default function AirbnbPage() {
   const data = useResource('airbnb.overview', () => airbnb.overview())
   const [busy, setBusy] = useState<string | null>(null)
   const [layout, setLayout] = useLayout()
-  const [form, setForm] = useState<'account' | 'listing' | null>(null)
-  const options = useResource('airbnb.formOptions', () => airbnb.formOptions())
-
-  function done(title: string) {
-    toast({ title })
-    setForm(null)
-    data.reload()
-    options.reload()
-  }
 
   async function toggle(id: string, title: string, status: 'active' | 'paused') {
     setBusy(id)
@@ -59,21 +49,18 @@ export default function AirbnbPage() {
         <p className="max-w-xl text-sm text-muted">Airbnb bookings are entered by hand from the host inbox. Each unit lives on one listing under one of the accounts.</p>
         <div className="flex flex-wrap gap-2">
           <ViewToggle value={layout} onChange={setLayout} />
-          <Button variant="card" aria-pressed={form === 'account'} onClick={() => setForm(form === 'account' ? null : 'account')}>
+          <Link to="/airbnb/accounts/new" className={buttonStyles({ variant: 'card' })}>
             <Plus aria-hidden className="size-4" /> Account
-          </Button>
-          <Button variant="card" aria-pressed={form === 'listing'} onClick={() => setForm(form === 'listing' ? null : 'listing')}>
+          </Link>
+          <Link to="/airbnb/listings/new" className={buttonStyles({ variant: 'card' })}>
             <Plus aria-hidden className="size-4" /> Listing
-          </Button>
+          </Link>
           <Link to="/bookings/new?source=airbnb" className={buttonStyles({ variant: 'accent' })}>
             <Plus aria-hidden className="size-4" /> Enter Airbnb booking
           </Link>
         </div>
       </div>
-      {form === 'account' && <AirbnbAccountForm save={(input) => airbnb.createAccount(input)} onDone={() => done('Added the account')} onCancel={() => setForm(null)} />}
-      {form === 'listing' && options.data && (
-        <ListingForm catalog={options.data.catalog} accounts={options.data.accounts} listings={options.data.listings} save={(input) => airbnb.createListing(input)} onDone={() => done('Added the listing')} onCancel={() => setForm(null)} />
-      )}
+
       <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Airbnb revenue, 30 days" value={money(d.revenue30)} hint={`${percent(d.share30, { digits: 0 })} of room revenue`} to="/?source=acc-saka-stays" />
         <StatTile label="Accounts" value={d.accounts.length} hint="Host logins in use" to="/airbnb" />

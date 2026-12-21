@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
-import { Bell, Menu, Smartphone, X } from 'lucide-react'
+import { Bell, CircleHelp, Menu, Smartphone, X } from 'lucide-react'
 import type { BookingView, HousekeepingRow, ServiceOrderView, ServiceRequestView, TransactionView, WorkOrderView } from '@/application/views'
 import type { LowStockRow } from '@/application/stock'
 import type { ForeignRow } from '@/application/guests'
@@ -21,6 +21,7 @@ import { locate, NAV_SECTIONS } from './dashboard/nav'
 import { Sidebar, SidebarContent } from './dashboard/Sidebar'
 import { ViewSwitch } from './ViewSwitch'
 import { counterpart, savedView, saveView } from './viewMode'
+import { buttonStyles } from '../ui/buttonStyles'
 
 const COLLAPSE_KEY = 'wit-sidebar'
 
@@ -170,6 +171,9 @@ function Header({ attention, onMenu, menuRef }: { attention?: Attention; onMenu:
         <span className="text-fg">
           {shortWeekday(attention?.businessDate ?? today)}, {shortDay(attention?.businessDate ?? today)}
         </span>
+      </Link>
+      <Link to={`/guide?for=${encodeURIComponent(pathname)}`} aria-label="How to use this page" title="How to use this page" className={buttonStyles({ variant: 'card', size: 'icon-lg' })}>
+        <CircleHelp aria-hidden className="size-5" />
       </Link>
       <Notifications attention={attention} />
     </header>
