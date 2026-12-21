@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { WithWalkthrough } from '@/presentation/features/guide/Walkthrough'
 import { NotFound } from '@/presentation/features/NotFound'
 import { DashboardShell } from '@/presentation/layouts/DashboardShell'
 import { MobileShell } from '@/presentation/layouts/MobileShell'
@@ -15,7 +16,7 @@ const phone = (pick: (screens: PhoneScreens) => ComponentType) => async () => ({
 
 const MASTER_SLUGS = ['locations', 'villas', 'room-types', 'units', 'airbnb-accounts', 'listings', 'cash-accounts', 'categories', 'approval-rules', 'shifts']
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: 'login', lazy: page(() => import('@/presentation/features/access/LoginPage')) },
   { path: 'pay/:token', lazy: page(() => import('@/presentation/features/payments/PayPage')) },
   { path: 'order/:token', lazy: page(() => import('@/presentation/features/services/GuestOrderPage')) },
@@ -333,4 +334,6 @@ export const router = createBrowserRouter([
       { path: 'night-audit', lazy: phone((s) => s.NightAuditScreen) },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter([{ element: <WithWalkthrough />, children: routes }])

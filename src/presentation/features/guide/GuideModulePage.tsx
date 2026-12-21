@@ -8,17 +8,17 @@ import { buttonStyles } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { Headline } from '../../ui/Headline'
 import { EmptyState } from '../../ui/States'
-import { FlowDiagram, RoleTags } from './parts'
+import { FlowCard, RoleTags } from './parts'
 
-/** One module: its features with the roles and rules behind them, then its flows. */
+/** One module: its flows click by click, then its features with the roles and rules behind them. */
 export default function GuideModulePage() {
   const { module = '' } = useParams()
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
   const entry = guideEntry(module)
   // Links from the system map land on one flow.
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [hash, module])
+  }, [hash, module, key])
   if (!entry)
     return (
       <EmptyState title="No guide for this page" action={<Link to="/guide" className={buttonStyles({ variant: 'solid', size: 'sm' })}>All modules</Link>}>
@@ -41,6 +41,26 @@ export default function GuideModulePage() {
           Open {entry.title} <ArrowRight aria-hidden className="size-4" />
         </Link>
       </div>
+
+      {flows.length > 0 && (
+        <section aria-labelledby="flows" className="space-y-4">
+          <h2 id="flows" className="text-xs font-semibold tracking-wider text-subtle uppercase">
+            Step by step <span className="text-muted tabular">{flows.length}</span>
+          </h2>
+          {flows.length > 1 && (
+            <nav aria-label="Flows on this page" className="flex flex-wrap gap-2">
+              {flows.map((f) => (
+                <Link key={f.id} to={`#flow-${f.id}`} className={buttonStyles({ variant: 'card', size: 'sm' })}>
+                  {f.title}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {flows.map((f) => (
+            <FlowCard key={f.id} flow={f} />
+          ))}
+        </section>
+      )}
 
       <section aria-labelledby="features">
         <h2 id="features" className="mb-3 text-xs font-semibold tracking-wider text-subtle uppercase">
@@ -77,17 +97,6 @@ export default function GuideModulePage() {
           ))}
         </ul>
       </section>
-
-      {flows.length > 0 && (
-        <section aria-labelledby="flows" className="space-y-4">
-          <h2 id="flows" className="text-xs font-semibold tracking-wider text-subtle uppercase">
-            Flows <span className="text-muted tabular">{flows.length}</span>
-          </h2>
-          {flows.map((f) => (
-            <FlowDiagram key={f.id} flow={f} />
-          ))}
-        </section>
-      )}
     </div>
   )
 }
